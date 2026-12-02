@@ -12,4 +12,4 @@ Formato: [0000-template.md](0000-template.md). Cada ADR nasce de uma issue `type
 | [0006](0006-integracao-llm.md) | LLM: Gemini/Groq gratuitos, `LLMProvider`, modo offline | Aceito |
 | [0007](0007-seguranca-chat-sql.md) | Segurança do chat: read-only, só SELECT, limites, sem número inventado | Aceito |
 | [0008](0008-escopo-ciencia-de-dados.md) | Ciência de dados: atraso → nota de review | Aceito |
-| 0009 | Deploy da demo | Pendente |
+| [0009](0009-deploy.md) | Deploy no Streamlit Community Cloud, marts via GitHub Release | Aceito |
