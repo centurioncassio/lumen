@@ -41,7 +41,7 @@ uv run pytest                    # roda os testes
 ```bash
 uv run dbt build --project-dir transform --profiles-dir transform
 ```
-- Lê `raw.*` e gera `staging.*` (views limpas) e `marts.*` (tabelas analíticas: `fct_orders`, `dim_date`), rodando junto os testes de qualidade.
+- Lê `raw.*` e gera `staging.*` (views limpas) e `marts.*` (tabelas analíticas: `fct_orders` (com atraso de entrega e nota de review), `fct_order_items`, `dim_customer`, `dim_product`, `dim_seller`, `dim_date`), rodando junto os testes de qualidade.
 - O banco usado é `data/lumen.duckdb`, ou o caminho indicado em `LUMEN_DUCKDB_PATH`.
 
 ### Dashboard

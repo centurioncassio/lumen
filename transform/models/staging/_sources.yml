@@ -8,3 +8,8 @@ sources:
       - name: orders
       - name: order_items
       - name: order_payments
+      - name: customers
+      - name: sellers
+      - name: products
+      - name: product_category_name_translation
+      - name: order_reviews

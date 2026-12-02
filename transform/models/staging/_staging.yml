@@ -41,3 +41,41 @@ models:
                 field: order_id
       - name: payment_value
         data_tests: [not_null]
+
+  - name: stg_customers
+    description: One row per customer_id (Olist creates one per order).
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: stg_sellers
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+  - name: stg_products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+
+  - name: stg_product_category_translation
+    columns:
+      - name: product_category_name
+        data_tests: [unique, not_null]
+
+  - name: stg_order_reviews
+    description: One row per (review_id, order_id); an order can have several reviews.
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: review_score
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]

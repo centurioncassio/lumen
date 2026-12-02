@@ -1,0 +1,9 @@
+-- One row per customer_id. Olist issues a new customer_id per order;
+-- customer_unique_id identifies the person across orders.
+select
+    customer_id,
+    customer_unique_id,
+    customer_zip_code_prefix,
+    customer_city,
+    customer_state
+from {{ ref('stg_customers') }}
