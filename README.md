@@ -51,6 +51,10 @@ uv run streamlit run streamlit_app.py
 - Lê os marts de `data/lumen.duckdb` em modo só leitura.
 - Definição de receita: [ADR-0010](docs/adr/0010-definicao-de-receita.md).
 
+### IA (LLM)
+- Configurada por `.env`: `LUMEN_LLM_PROVIDER`, `GEMINI_API_KEY` e `GEMINI_MODEL` (ver `.env.example`).
+- O código depende só da interface `LLMProvider` ([ADR-0006](docs/adr/0006-integracao-llm.md)). Os testes usam um provedor falso e não fazem chamada real.
+
 ### Amostra para testes
 - `tests/fixtures/olist_sample/` guarda 500 pedidos selecionados de forma determinística, com clientes, itens, pagamentos, reviews, produtos e vendedores relacionados. Não há chaves órfãs.
 - A geolocalização é limitada a 5 linhas por prefixo de CEP.
