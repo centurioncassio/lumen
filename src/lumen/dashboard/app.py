@@ -5,6 +5,7 @@ from datetime import date
 import duckdb
 import streamlit as st
 
+from lumen.analysis.delay_review import analyze
 from lumen.chat.service import AnswerStatus, ChatAnswer, ChatService
 from lumen.kpis.overview import revenue_by_state, summary, top_categories
 from lumen.kpis.period import Period
@@ -95,6 +96,50 @@ def dashboard_page() -> None:
     )
 
 
+def delay_review_page() -> None:
+    st.title("Atraso na entrega vs. nota do cliente")
+    st.caption(
+        "Pedidos entregues e avaliados, todo o período. Associação, não causalidade: "
+        "pedidos atrasados podem diferir em produto, região ou vendedor (ADR-0008)."
+    )
+    result = analyze(_connection())
+    c = result.comparison
+
+    columns = st.columns(3)
+    columns[0].metric("Nota média no prazo", f"{c.on_time_mean:.2f}")
+    columns[1].metric("Nota média com atraso", f"{c.late_mean:.2f}")
+    columns[2].metric(
+        "Diferença (IC 95%)", f"{c.difference:.2f}", help=f"{c.ci_low:.2f} a {c.ci_high:.2f}"
+    )
+
+    st.subheader("Nota média por faixa de atraso")
+    st.bar_chart(
+        {
+            "Faixa": [b.label for b in result.bands],
+            "Nota média": [b.mean_score for b in result.bands],
+        },
+        x="Faixa",
+        y="Nota média",
+    )
+    st.dataframe(
+        [
+            {
+                "Faixa": b.label,
+                "Pedidos": b.orders,
+                "Nota média": round(b.mean_score, 2),
+                "IC 95%": f"{b.ci_low:.2f} a {b.ci_high:.2f}",
+                "Notas 1-2": f"{b.low_score_share:.1%}",
+            }
+            for b in result.bands
+        ],
+        hide_index=True,
+    )
+    st.caption(
+        f"Base: {result.orders:,} pedidos. {result.excluded_undelivered:,} avaliados sem "
+        "entrega ficaram de fora. Detalhes em docs/analysis/atraso-vs-nota.md."
+    )
+
+
 def _show_answer(answer: ChatAnswer) -> None:
     if answer.status is AnswerStatus.CLARIFY:
         st.info(f"Preciso de um esclarecimento: {answer.message}")
@@ -135,6 +180,7 @@ def render() -> None:
     navigation = st.navigation(
         [
             st.Page(dashboard_page, title="Dashboard", url_path="dashboard", default=True),
+            st.Page(delay_review_page, title="Atraso vs. nota", url_path="atraso-nota"),
             st.Page(chat_page, title="Chat", url_path="chat"),
         ]
     )
