@@ -14,3 +14,4 @@ Formato: [0000-template.md](0000-template.md). Cada ADR nasce de uma issue `type
 | [0008](0008-escopo-ciencia-de-dados.md) | Ciência de dados: atraso → nota de review | Aceito |
 | [0009](0009-deploy.md) | Deploy no Streamlit Community Cloud, marts via GitHub Release | Aceito |
 | [0010](0010-definicao-de-receita.md) | Receita = itens + frete, exceto cancelados/indisponíveis | Aceito (provisório) |
+| [0011](0011-definicao-dos-kpis.md) | KPIs do dashboard: regra da receita para tudo; a nota inclui cancelados | Aceito |
