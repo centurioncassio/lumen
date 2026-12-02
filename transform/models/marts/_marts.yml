@@ -25,3 +25,58 @@ models:
         data_tests: [not_null]
       - name: order_value
         data_tests: [not_null]
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_id
+      - name: delivery_delay_days
+        description: Delivery date minus promised date, in days (positive = late). Null if not delivered.
+      - name: is_late
+        description: Delivered after the promised date. Null if not delivered.
+      - name: review_score
+        description: Score (1-5) of the most recently answered review; null if none.
+
+  - name: dim_customer
+    description: One row per customer_id; customer_unique_id identifies the person.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: dim_seller
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+  - name: dim_product
+    description: One row per product, with the category translated to English when available.
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: category_name
+        data_tests: [not_null]
+
+  - name: fct_order_items
+    description: One row per order item (order_id + order_item_id).
+    columns:
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+      - name: seller_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_seller')
+                field: seller_id
+      - name: purchase_date
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
