@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: One row per order, with renamed timestamp columns.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests: [not_null]
+      - name: purchased_at
+        data_tests: [not_null]
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [created, approved, invoiced, processing, shipped, delivered, canceled, unavailable]
+
+  - name: stg_order_items
+    description: One row per item of an order (order_id + order_item_id).
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: price
+        data_tests: [not_null]
+
+  - name: stg_order_payments
+    description: One row per payment of an order (order_id + payment_sequential).
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: payment_value
+        data_tests: [not_null]

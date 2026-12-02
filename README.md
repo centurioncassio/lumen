@@ -37,6 +37,13 @@ uv run pytest                    # roda os testes
 2. Copie `.env.example` para `.env` e preencha `KAGGLE_API_TOKEN`.
 3. Rode `uv run python -m lumen.ingestion`. Ele baixa só se faltar arquivo, confere os checksums e (re)carrega o schema `raw` em `data/lumen.duckdb`. É idempotente.
 
+### Transformação (dbt)
+```bash
+uv run dbt build --project-dir transform --profiles-dir transform
+```
+- Lê `raw.*` e gera `staging.*` (views limpas) e `marts.*` (tabelas analíticas: `fct_orders`, `dim_date`), rodando junto os testes de qualidade.
+- O banco usado é `data/lumen.duckdb`, ou o caminho indicado em `LUMEN_DUCKDB_PATH`.
+
 ### Amostra para testes
 - `tests/fixtures/olist_sample/` guarda 500 pedidos selecionados de forma determinística, com clientes, itens, pagamentos, reviews, produtos e vendedores relacionados. Não há chaves órfãs.
 - A geolocalização é limitada a 5 linhas por prefixo de CEP.

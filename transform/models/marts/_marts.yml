@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar dimension, one row per day from the first to the last purchase.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: fct_orders
+    description: >
+      One row per order. `order_value` = items + freight (from order items);
+      `payment_value` = sum of payments. Orders without items have zero item values.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: purchase_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: items_count
+        data_tests: [not_null]
+      - name: order_value
+        data_tests: [not_null]

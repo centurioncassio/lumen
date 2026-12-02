@@ -1,0 +1,16 @@
+name: lumen
+version: "0.1.0"
+config-version: 2
+profile: lumen
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+models:
+  lumen:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
