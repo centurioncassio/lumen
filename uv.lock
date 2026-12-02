@@ -973,6 +973,7 @@ dependencies = [
     { name = "google-genai" },
     { name = "kagglehub" },
     { name = "python-dotenv" },
+    { name = "sqlglot" },
     { name = "streamlit" },
 ]
 
@@ -991,6 +992,7 @@ requires-dist = [
     { name = "google-genai", specifier = ">=3.6.1" },
     { name = "kagglehub", specifier = ">=1.0.3" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "sqlglot", specifier = ">=30.36.0" },
     { name = "streamlit", specifier = ">=1.68.0" },
 ]
 
