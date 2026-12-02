@@ -14,7 +14,7 @@ repos:
         types: [python]
       - id: mypy
         name: mypy --strict
-        entry: uv run mypy --strict src tests
+        entry: uv run mypy --strict src tests streamlit_app.py
         language: system
         types: [python]
         pass_filenames: false

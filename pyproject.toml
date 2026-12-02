@@ -10,6 +10,7 @@ dependencies = [
     "duckdb>=2.0.1",
     "kagglehub>=1.0.3",
     "python-dotenv>=1.2.4",
+    "streamlit>=1.68.0",
 ]
 
 [build-system]

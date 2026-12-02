@@ -44,6 +44,13 @@ uv run dbt build --project-dir transform --profiles-dir transform
 - Lê `raw.*` e gera `staging.*` (views limpas) e `marts.*` (tabelas analíticas: `fct_orders`, `dim_date`), rodando junto os testes de qualidade.
 - O banco usado é `data/lumen.duckdb`, ou o caminho indicado em `LUMEN_DUCKDB_PATH`.
 
+### Dashboard
+```bash
+uv run streamlit run streamlit_app.py
+```
+- Lê os marts de `data/lumen.duckdb` em modo só leitura.
+- Definição de receita: [ADR-0010](docs/adr/0010-definicao-de-receita.md).
+
 ### Amostra para testes
 - `tests/fixtures/olist_sample/` guarda 500 pedidos selecionados de forma determinística, com clientes, itens, pagamentos, reviews, produtos e vendedores relacionados. Não há chaves órfãs.
 - A geolocalização é limitada a 5 linhas por prefixo de CEP.
