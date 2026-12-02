@@ -6,7 +6,7 @@ Formato: [0000-template.md](0000-template.md). Cada ADR nasce de uma issue `type
 |---|---|---|
 | [0001](0001-processo-de-engenharia.md) | Processo de engenharia enxuto (Issues + Projects, fatia vertical) | Aceito |
 | [0002](0002-fluxo-git.md) | Fluxo Git: um PR por issue, merge squash | Aceito |
-| [0003](0003-stack-base.md) | Stack base: Python, uv, ruff, mypy strict, pytest, pre-commit; código em inglês | Aceito |
+| [0003](0003-stack-base.md) | Stack base: Python 3.13+, uv, ruff, mypy strict, pytest, pre-commit; código em inglês | Aceito |
 | [0004](0004-armazenamento-e-transformacao.md) | DuckDB + dbt (dbt-duckdb) | Aceito |
 | [0005](0005-interface.md) | Interface em Streamlit | Aceito |
 | [0006](0006-integracao-llm.md) | LLM: Gemini/Groq gratuitos, `LLMProvider`, modo offline | Aceito |

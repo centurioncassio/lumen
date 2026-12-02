@@ -53,7 +53,7 @@ Decidido: vira um ADR em `docs/adr/` e a issue é fechada com o link.
 
 ## 7. Padrões de código
 Conforme o [ADR-0003](docs/adr/0003-stack-base.md):
-- **Python 3.12+ via `uv`.** Dependência só com `uv add`; o `uv.lock` é versionado. Todo comando via `uv run`.
+- **Python 3.13+ via `uv`.** Dependência só com `uv add`; o `uv.lock` é versionado. Todo comando via `uv run`.
 - **Layout:** código em `src/lumen/`, testes em `tests/`, espelhando a estrutura do código.
 - **Gates (local e CI):** `uv run ruff check`, `uv run ruff format --check`, `uv run mypy --strict src tests`, `uv run pytest`. PR só com todos verdes.
 - **Tipos:** toda função tem type hints completos; `Any` só com justificativa no código.
