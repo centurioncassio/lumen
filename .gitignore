@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Segredos
+.env
+
+# Dados (baixados/gerados por script, nunca versionados)
+data/raw/
+data/*.duckdb
+data/*.duckdb.wal
+
+# IDE / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
