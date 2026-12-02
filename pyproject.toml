@@ -8,6 +8,7 @@ requires-python = ">=3.13"
 dependencies = [
     "dbt-duckdb>=1.11.1",
     "duckdb>=2.0.1",
+    "google-genai>=3.6.1",
     "kagglehub>=1.0.3",
     "python-dotenv>=1.2.4",
     "streamlit>=1.68.0",
