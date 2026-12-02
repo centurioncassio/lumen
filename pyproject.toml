@@ -4,8 +4,12 @@ version = "0.1.0"
 description = "Data platform + BI with a natural-language SQL chat for the Vertex Store (portfolio project)."
 readme = "README.md"
 authors = [{ name = "Cassio Centurion" }]
-requires-python = ">=3.12"
-dependencies = []
+requires-python = ">=3.13"
+dependencies = [
+    "duckdb>=2.0.1",
+    "kagglehub>=1.0.3",
+    "python-dotenv>=1.2.4",
+]
 
 [build-system]
 requires = ["uv_build>=0.10.6,<0.11.0"]
@@ -21,15 +25,21 @@ dev = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py312"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "RUF"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.13"
 strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+
+# kagglehub does not ship type information (no py.typed); its use is isolated in
+# lumen.ingestion.kaggle behind a typed function.
+[[tool.mypy.overrides]]
+module = ["kagglehub", "kagglehub.*"]
+ignore_missing_imports = true

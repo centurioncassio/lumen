@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/centurioncassio/lumen/actions/workflows/ci.yml/badge.svg)](https://github.com/centurioncassio/lumen/actions/workflows/ci.yml)
 
-**Status:** 🚧 M0 — Fundação (planejamento). Acompanhe em [Issues](../../issues) e [Milestones](../../milestones).
+**Status:** 🚧 M1 — Fatia vertical. Acompanhe em [Issues](../../issues) e [Milestones](../../milestones).
 
 ## Problema
 O gestor da Vertex Store (e-commerce fictício) depende de alguém técnico para responder perguntas de negócio. Os dados estão espalhados e sem tratamento.
@@ -20,7 +20,9 @@ O gestor da Vertex Store (e-commerce fictício) depende de alguém técnico para
 - [Regras de engenharia para agentes](AGENTS.md)
 
 ## Dados
-Olist Brazilian E-Commerce Public Dataset (Kaggle). Licença e citação: a confirmar no M1.
+- Fonte: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (Kaggle), cerca de 100 mil pedidos reais anonimizados de 2016 a 2018.
+- Licença: **CC BY-NC-SA 4.0**, confirmada via API do Kaggle em 2026-12-02. Uso não comercial, com atribuição à Olist.
+- Os dados brutos não são versionados. O download é feito por script, e a integridade é conferida pelo SHA-256 em [`data/olist.sha256`](data/olist.sha256).
 
 ## Desenvolvimento
 Pré-requisito: [uv](https://docs.astral.sh/uv/).
@@ -29,3 +31,8 @@ uv sync                          # cria o ambiente e instala as dependências
 uv run pre-commit install        # ativa os checks antes de cada commit
 uv run pytest                    # roda os testes
 ```
+
+### Ingestão dos dados
+1. Gere um token em kaggle.com → Settings → API → Create New Token.
+2. Copie `.env.example` para `.env` e preencha `KAGGLE_API_TOKEN`.
+3. Rode `uv run python -m lumen.ingestion`. Ele baixa só se faltar arquivo, confere os checksums e (re)carrega o schema `raw` em `data/lumen.duckdb`. É idempotente.
