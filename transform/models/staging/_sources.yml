@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Olist CSV files loaded as-is by `lumen.ingestion`.
+    schema: raw
+    tables:
+      - name: orders
+      - name: order_items
+      - name: order_payments

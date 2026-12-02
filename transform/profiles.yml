@@ -1,0 +1,9 @@
+lumen:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # Relative to the working directory (repository root). Overridable for tests/CI.
+      path: "{{ env_var('LUMEN_DUCKDB_PATH', 'data/lumen.duckdb') }}"
+      schema: main
+      threads: 4
