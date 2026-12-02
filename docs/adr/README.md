@@ -8,7 +8,7 @@ Formato: [0000-template.md](0000-template.md). Cada ADR nasce de uma issue `type
 | [0002](0002-fluxo-git.md) | Fluxo Git: um PR por issue, merge squash | Aceito |
 | [0003](0003-stack-base.md) | Stack base: Python, uv, ruff, mypy strict, pytest, pre-commit; código em inglês | Aceito |
 | [0004](0004-armazenamento-e-transformacao.md) | DuckDB + dbt (dbt-duckdb) | Aceito |
-| 0005 | Interface (dashboard + chat) | Pendente |
+| [0005](0005-interface.md) | Interface em Streamlit | Aceito |
 | 0006 | Integração com LLM (provedor, abstração, modo offline) | Pendente |
 | 0007 | Segurança do chat em SQL | Pendente |
 | 0008 | Escopo de ciência de dados | Pendente |
