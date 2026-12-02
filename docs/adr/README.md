@@ -5,7 +5,7 @@ Formato: [0000-template.md](0000-template.md). Cada ADR nasce de uma issue `type
 | ADR | Decisão | Status |
 |---|---|---|
 | [0001](0001-processo-de-engenharia.md) | Processo de engenharia enxuto (Issues + Projects, fatia vertical) | Aceito |
-| 0002 | Fluxo Git (PR por issue vs. commit direto) | Pendente |
+| [0002](0002-fluxo-git.md) | Fluxo Git: um PR por issue, merge squash | Aceito |
 | 0003 | Stack base, tooling e idioma do código | Pendente |
 | 0004 | Armazenamento e transformação de dados | Pendente |
 | 0005 | Interface (dashboard + chat) | Pendente |
