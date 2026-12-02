@@ -1,12 +1,13 @@
 """The Streamlit pages render on the sample without errors."""
 
-from decimal import Decimal
+from datetime import date
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from lumen.kpis.revenue import monthly_revenue
+from lumen.kpis.overview import summary
+from lumen.kpis.period import Period
 from lumen.settings import open_readonly
 
 ENTRY_POINT = Path(__file__).parents[2] / "streamlit_app.py"
@@ -18,17 +19,36 @@ def app_env(sample_marts_db: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return sample_marts_db
 
 
-def test_dashboard_renders_revenue_totals(app_env: Path) -> None:
+def test_dashboard_renders_kpis(app_env: Path) -> None:
     with open_readonly(app_env) as connection:
-        data = monthly_revenue(connection)
-    total = sum((row.revenue for row in data), start=Decimal(0))
+        kpis = summary(connection)
+    assert kpis.average_ticket is not None and kpis.late_rate is not None
+    assert kpis.average_review is not None
 
     app = AppTest.from_file(str(ENTRY_POINT)).run(timeout=30)
 
     assert not app.exception
     metrics = {metric.label: metric.value for metric in app.metric}
-    assert metrics["Receita total"] == f"R$ {total:,.2f}"
-    assert metrics["Pedidos"] == f"{sum(row.orders for row in data):,}"
+    assert metrics == {
+        "Receita total": f"R$ {kpis.revenue:,.2f}",
+        "Pedidos": f"{kpis.orders:,}",
+        "Ticket médio": f"R$ {kpis.average_ticket:,.2f}",
+        "Entregas atrasadas": f"{kpis.late_rate:.1%}",
+        "Nota média": f"{kpis.average_review:.2f}",
+    }
+
+
+def test_period_filter_narrows_the_kpis(app_env: Path) -> None:
+    with open_readonly(app_env) as connection:
+        kpis_2017 = summary(connection, Period(date(2017, 1, 1), date(2017, 12, 31)))
+
+    app = AppTest.from_file(str(ENTRY_POINT)).run(timeout=30)
+    app.sidebar.date_input[0].set_value((date(2017, 1, 1), date(2017, 12, 31))).run(timeout=30)
+
+    assert not app.exception
+    metrics = {metric.label: metric.value for metric in app.metric}
+    assert metrics["Receita total"] == f"R$ {kpis_2017.revenue:,.2f}"
+    assert metrics["Pedidos"] == f"{kpis_2017.orders:,}"
 
 
 @pytest.mark.usefixtures("app_env")

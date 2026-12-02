@@ -49,7 +49,8 @@ uv run dbt build --project-dir transform --profiles-dir transform
 uv run streamlit run streamlit_app.py
 ```
 - Lê os marts de `data/lumen.duckdb` em modo só leitura.
-- Definição de receita: [ADR-0010](docs/adr/0010-definicao-de-receita.md).
+- KPIs: receita, pedidos, ticket médio, % de entregas atrasadas, nota média, top categorias e receita por estado, com filtro de período na barra lateral.
+- Definições: receita no [ADR-0010](docs/adr/0010-definicao-de-receita.md), demais KPIs no [ADR-0011](docs/adr/0011-definicao-dos-kpis.md).
 
 ### IA (LLM)
 - Configurada por `.env`: `LUMEN_LLM_PROVIDER`, `GEMINI_API_KEY` e `GEMINI_MODEL` (ver `.env.example`).

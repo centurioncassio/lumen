@@ -1,11 +1,13 @@
 """Lumen Streamlit app: KPI dashboard and SQL chat pages."""
 
-from decimal import Decimal
+from datetime import date
 
 import duckdb
 import streamlit as st
 
 from lumen.chat.service import AnswerStatus, ChatAnswer, ChatService
+from lumen.kpis.overview import revenue_by_state, summary, top_categories
+from lumen.kpis.period import Period
 from lumen.kpis.revenue import monthly_revenue
 from lumen.llm.factory import ConfigurationError, build_provider
 from lumen.settings import duckdb_path, open_readonly
@@ -16,24 +18,81 @@ def _connection() -> duckdb.DuckDBPyConnection:
     return open_readonly(duckdb_path())
 
 
+def _data_bounds(connection: duckdb.DuckDBPyConnection) -> tuple[date, date]:
+    row = connection.execute("SELECT min(date_day), max(date_day) FROM marts.dim_date").fetchone()
+    assert row is not None
+    return row[0], row[1]
+
+
+def _period_filter(connection: duckdb.DuckDBPyConnection) -> Period:
+    first, last = _data_bounds(connection)
+    chosen = st.sidebar.date_input(
+        "Período (data da compra)", value=(first, last), min_value=first, max_value=last
+    )
+    if isinstance(chosen, tuple) and len(chosen) == 2:
+        return Period(chosen[0], chosen[1])
+    return Period(first, last)
+
+
+def _brl(value: object) -> str:
+    return f"R$ {value:,.2f}"
+
+
 def dashboard_page() -> None:
     st.title("Lumen · Vertex Store")
-    st.caption("Receita = itens + frete, exceto pedidos cancelados ou indisponíveis (ADR-0010).")
+    st.caption(
+        "Receita = itens + frete, exceto pedidos cancelados ou indisponíveis (ADR-0010). "
+        "Demais definições no ADR-0011."
+    )
+    connection = _connection()
+    period = _period_filter(connection)
+    kpis = summary(connection, period)
 
-    data = monthly_revenue(_connection())
-    chart_data = {
-        "Mês": [row.month for row in data],
-        "Receita (R$)": [float(row.revenue) for row in data],
-        "Pedidos": [row.orders for row in data],
-    }
+    columns = st.columns(5)
+    columns[0].metric("Receita total", _brl(kpis.revenue))
+    columns[1].metric("Pedidos", f"{kpis.orders:,}")
+    columns[2].metric(
+        "Ticket médio", _brl(kpis.average_ticket) if kpis.average_ticket is not None else "—"
+    )
+    columns[3].metric(
+        "Entregas atrasadas", f"{kpis.late_rate:.1%}" if kpis.late_rate is not None else "—"
+    )
+    columns[4].metric(
+        "Nota média", f"{kpis.average_review:.2f}" if kpis.average_review is not None else "—"
+    )
 
-    total = sum((row.revenue for row in data), start=Decimal(0))
+    monthly = monthly_revenue(connection, period)
+    st.subheader("Receita e pedidos por mês")
+    st.bar_chart(
+        {"Mês": [r.month for r in monthly], "Receita (R$)": [float(r.revenue) for r in monthly]},
+        x="Mês",
+        y="Receita (R$)",
+    )
+    st.line_chart(
+        {"Mês": [r.month for r in monthly], "Pedidos": [r.orders for r in monthly]},
+        x="Mês",
+        y="Pedidos",
+    )
+
     left, right = st.columns(2)
-    left.metric("Receita total", f"R$ {total:,.2f}")
-    right.metric("Pedidos", f"{sum(row.orders for row in data):,}")
-
-    st.subheader("Receita mensal")
-    st.bar_chart(chart_data, x="Mês", y="Receita (R$)")
+    categories = top_categories(connection, period)
+    left.subheader("Top 10 categorias por receita")
+    left.bar_chart(
+        {
+            "Categoria": [c.name for c in categories],
+            "Receita (R$)": [float(c.revenue) for c in categories],
+        },
+        x="Categoria",
+        y="Receita (R$)",
+        horizontal=True,
+    )
+    states = revenue_by_state(connection, period)
+    right.subheader("Receita por estado")
+    right.bar_chart(
+        {"Estado": [g.name for g in states], "Receita (R$)": [float(g.revenue) for g in states]},
+        x="Estado",
+        y="Receita (R$)",
+    )
 
 
 def _show_answer(answer: ChatAnswer) -> None:

@@ -7,6 +7,8 @@ from typing import Final
 
 import duckdb
 
+from lumen.kpis.period import ALL_TIME, Period, period_clause
+
 NON_REVENUE_STATUSES: Final = ("canceled", "unavailable")
 
 
@@ -17,18 +19,19 @@ class MonthlyRevenue:
     orders: int
 
 
-def monthly_revenue(connection: duckdb.DuckDBPyConnection) -> list[MonthlyRevenue]:
+def monthly_revenue(
+    connection: duckdb.DuckDBPyConnection, period: Period = ALL_TIME
+) -> list[MonthlyRevenue]:
     """Revenue (items + freight) and order count per purchase month, excluding non-revenue
     statuses. Months with no revenue-generating order are omitted."""
-    rows = connection.execute(
-        """
+    sql = """
         SELECT d.month_start, sum(f.order_value), count(*)
         FROM marts.fct_orders AS f
         JOIN marts.dim_date AS d ON d.date_day = f.purchase_date
         WHERE f.order_status NOT IN (SELECT unnest(?::VARCHAR[]))
+          AND {period}
         GROUP BY d.month_start
         ORDER BY d.month_start
-        """,
-        [list(NON_REVENUE_STATUSES)],
-    ).fetchall()
+        """.format(period=period_clause("f.purchase_date"))
+    rows = connection.execute(sql, [list(NON_REVENUE_STATUSES), *period.params()]).fetchall()
     return [MonthlyRevenue(month=m, revenue=Decimal(r), orders=int(n)) for m, r, n in rows]
