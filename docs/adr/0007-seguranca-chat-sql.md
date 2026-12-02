@@ -24,6 +24,11 @@ Regras de produto:
 - Pergunta ambígua: pedir esclarecimento ou declarar a premissa usada.
 - Ao LLM vão só o esquema, a descrição das colunas, exemplos e, no máximo, uma amostra pequena. Nunca a base inteira.
 
+## Adendo de implementação (2026-12-03, #25)
+- A conexão também desliga o acesso a arquivos e rede a partir do SQL (`enable_external_access=false`) e trava a configuração (`lock_configuration=true`). Sem isso, um `SELECT` válido poderia ler arquivos locais com `read_csv`.
+- O validador aceita só tabelas `marts.*` (ou CTEs), rejeita funções de tabela e funções `read_*`, `glob` e `getenv`.
+- O timeout interrompe só o cursor da consulta, sem afetar as outras sessões.
+
 ## Opções consideradas
 | Opção | Prós | Contras |
 |---|---|---|

@@ -55,6 +55,10 @@ uv run streamlit run streamlit_app.py
 - Configurada por `.env`: `LUMEN_LLM_PROVIDER`, `GEMINI_API_KEY` e `GEMINI_MODEL` (ver `.env.example`).
 - O código depende só da interface `LLMProvider` ([ADR-0006](docs/adr/0006-integracao-llm.md)). Os testes usam um provedor falso e não fazem chamada real.
 
+### Chat em SQL
+- Página "Chat" do app. Pergunta em português → SQL validada → execução limitada → tabela, com a SQL sempre visível.
+- Travas: [ADR-0007](docs/adr/0007-seguranca-chat-sql.md). Prompt versionado em `src/lumen/chat/prompts/`.
+
 ### Amostra para testes
 - `tests/fixtures/olist_sample/` guarda 500 pedidos selecionados de forma determinística, com clientes, itens, pagamentos, reviews, produtos e vendedores relacionados. Não há chaves órfãs.
 - A geolocalização é limitada a 5 linhas por prefixo de CEP.

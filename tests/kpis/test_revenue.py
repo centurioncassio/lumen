@@ -6,9 +6,8 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-import duckdb
-
 from lumen.kpis.revenue import monthly_revenue
+from lumen.settings import open_readonly
 
 SAMPLE_DIR = Path(__file__).parents[1] / "fixtures" / "olist_sample"
 
@@ -33,14 +32,14 @@ def _expected_from_csv() -> dict[date, tuple[Decimal, int]]:
 
 
 def test_monthly_revenue_matches_independent_computation(sample_marts_db: Path) -> None:
-    with duckdb.connect(str(sample_marts_db), read_only=True) as connection:
+    with open_readonly(sample_marts_db) as connection:
         actual = {row.month: (row.revenue, row.orders) for row in monthly_revenue(connection)}
 
     assert actual == _expected_from_csv()
 
 
 def test_monthly_revenue_excludes_canceled_and_unavailable(sample_marts_db: Path) -> None:
-    with duckdb.connect(str(sample_marts_db), read_only=True) as connection:
+    with open_readonly(sample_marts_db) as connection:
         kpi_orders = sum(row.orders for row in monthly_revenue(connection))
         row = connection.execute(
             "SELECT count(*) FROM marts.fct_orders "

@@ -4,12 +4,13 @@ The build itself (and its data tests) runs in the `sample_marts_db` fixture."""
 
 from pathlib import Path
 
-import duckdb
 import pytest
+
+from lumen.settings import open_readonly
 
 
 def _scalar(database: Path, sql: str) -> object:
-    with duckdb.connect(str(database), read_only=True) as connection:
+    with open_readonly(database) as connection:
         row = connection.execute(sql).fetchone()
     assert row is not None
     return row[0]
