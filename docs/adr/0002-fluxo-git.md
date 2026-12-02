@@ -28,3 +28,4 @@ O código é escrito por agentes de IA. É preciso uma porta de verificação an
 ## Consequências
 - Este repo autoriza explicitamente a criação de uma branch por issue pelos agentes.
 - Nenhum commit direto na `main` após este ADR.
+- Adendo (2026-12-02, decisão do responsável técnico): um PR que só registra um ADR já decidido pode ser mergeado pelo agente sem nova aprovação. PRs de código continuam exigindo aprovação.

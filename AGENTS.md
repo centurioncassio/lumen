@@ -23,7 +23,7 @@ Se algo não estiver decidido num ADR aceito, **não decida**: abra uma *decisio
 1. Pegue só issue com critério de aceite e dependências resolvidas.
 2. Implemente só o escopo da issue: sem refactor, extra ou "já que estou aqui".
 3. Verifique: os gates automáticos passam **e** o critério de aceite foi demonstrado (comando, saída, número).
-4. Branch `<nº-issue>-<slug>`, commits Conventional Commits, PR com template preenchido. Merge squash só com CI verde e aprovação do responsável técnico ([ADR-0002](docs/adr/0002-fluxo-git.md)). **Nunca commit direto na `main`.**
+4. Branch `<nº-issue>-<slug>`, commits Conventional Commits, PR com template preenchido. Merge squash só com CI verde e aprovação do responsável técnico ([ADR-0002](docs/adr/0002-fluxo-git.md)). **Nunca commit direto na `main`.** Exceção ao aprovador: um PR que só registra um ADR já decidido pelo responsável técnico pode ser mergeado pelo agente.
 5. Achou bug ou pendência fora do escopo? Abra uma issue nova. Não corrija junto.
 
 ## 4. Protocolo de decisão
