@@ -52,6 +52,23 @@ def test_period_filter_narrows_the_kpis(app_env: Path) -> None:
 
 
 @pytest.mark.usefixtures("app_env")
+def test_delay_review_page_shows_comparison() -> None:
+    def page_only() -> None:
+        from lumen.dashboard.app import delay_review_page
+
+        delay_review_page()
+
+    app = AppTest.from_function(page_only).run(timeout=30)
+
+    assert not app.exception
+    assert [m.label for m in app.metric] == [
+        "Nota média no prazo",
+        "Nota média com atraso",
+        "Diferença (IC 95%)",
+    ]
+
+
+@pytest.mark.usefixtures("app_env")
 def test_chat_page_without_llm_config_shows_clear_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_MODEL", raising=False)

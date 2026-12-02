@@ -52,6 +52,11 @@ uv run streamlit run streamlit_app.py
 - KPIs: receita, pedidos, ticket médio, % de entregas atrasadas, nota média, top categorias e receita por estado, com filtro de período na barra lateral.
 - Definições: receita no [ADR-0010](docs/adr/0010-definicao-de-receita.md), demais KPIs no [ADR-0011](docs/adr/0011-definicao-dos-kpis.md).
 
+### Análise: atraso × nota
+- **Entregas no prazo têm nota média 4,29; atrasadas, 2,27.** A diferença é de 2,02 (IC 95%: 1,98 a 2,06).
+- Com 4 a 7 dias de atraso, 68% das notas são 1 ou 2. No prazo, são 9%.
+- Mede associação, não causalidade. Método, limitações e como reproduzir: [docs/analysis/atraso-vs-nota.md](docs/analysis/atraso-vs-nota.md). A análise também aparece na página "Atraso vs. nota" do app.
+
 ### IA (LLM)
 - Configurada por `.env`: `LUMEN_LLM_PROVIDER`, `GEMINI_API_KEY` e `GEMINI_MODEL` (ver `.env.example`).
 - O código depende só da interface `LLMProvider` ([ADR-0006](docs/adr/0006-integracao-llm.md)). Os testes usam um provedor falso e não fazem chamada real.
