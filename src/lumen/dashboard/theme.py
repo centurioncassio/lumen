@@ -566,8 +566,16 @@ h1, h2, h3 {{
 [data-testid="stChatInput"] {{ background: transparent !important; }}
 [data-testid="stChatInput"] textarea {{
   color: var(--text) !important;
-  font-size: 0.98rem !important;
+  font-size: 1.1rem !important;
 }}
+/* Conversation text: larger and airier than the dashboard body, for reading (ADR-0014). */
+[data-testid="stChatMessage"] .stMarkdown p,
+[data-testid="stChatMessage"] .stMarkdown li {{
+  color: var(--text) !important;
+  font-size: 1.15rem !important;
+  line-height: 1.7 !important;
+}}
+[data-testid="stChatMessage"] .stMarkdown li {{ margin-bottom: 0.35rem; }}
 [data-testid="stChatInput"] > div {{
   background: var(--surface) !important;
   border: 1px solid var(--border-strong) !important;

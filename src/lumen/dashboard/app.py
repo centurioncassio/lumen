@@ -1,5 +1,6 @@
 """Lumen Streamlit app: KPI dashboard and SQL chat pages."""
 
+import json
 from collections.abc import Sequence
 from datetime import date
 from html import escape
@@ -30,8 +31,8 @@ from lumen.quality.report import QualityReport, Status, build_report
 from lumen.settings import duckdb_path, open_readonly
 
 if TYPE_CHECKING:
-    from lumen.chat.service import ChatAnswer
-    from lumen.llm.provider import LLMProvider
+    from lumen.chat.tools import ToolRun
+    from lumen.llm.conversation import Message
 
 
 def _db_key() -> str:
@@ -412,75 +413,108 @@ def quality_page() -> None:
         )
 
 
-def _show_answer(answer: "ChatAnswer", question: str, provider: "LLMProvider") -> None:
-    from lumen.chat.chart import choose_chart
-    from lumen.chat.explain import explain_result
-    from lumen.chat.service import AnswerStatus
+MAX_HISTORY_MESSAGES = 40
+TOOL_LABELS = {
+    "resumo_do_negocio": "Indicadores gerais",
+    "receita_mensal": "Receita por mês",
+    "top_categorias": "Categorias com maior receita",
+    "receita_por_estado": "Receita por estado",
+    "consultar_sql": "Consulta SQL (somente leitura)",
+}
+
+
+def _trim_history(history: list["Message"]) -> list["Message"]:
+    """Keep the most recent messages, starting at a user turn so tool calls stay paired."""
+    if len(history) <= MAX_HISTORY_MESSAGES:
+        return history
+    tail = history[-MAX_HISTORY_MESSAGES:]
+    start = next((i for i, m in enumerate(tail) if m.role == "user"), len(tail))
+    return tail[start:]
+
+
+def _show_how_calculated(runs: list["ToolRun"]) -> None:
+    if not runs:
+        return
+    with st.expander("Ver como calculei"):
+        for run in runs:
+            label = TOOL_LABELS.get(run.call.name, run.call.name)
+            period = ", ".join(f"{k}: {v}" for k, v in run.call.args.items() if k != "sql")
+            st.markdown(f"**{label}**" + (f" ({period})" if period else ""))
+            if run.sql:
+                st.code(run.sql, language="sql")
+
+
+def _show_monthly_chart(runs: list["ToolRun"]) -> None:
     from lumen.dashboard.charts import result_chart
 
-    if answer.status is AnswerStatus.CLARIFY:
-        st.info(f"Preciso de um esclarecimento: {answer.message}")
+    monthly = [r for r in runs if r.call.name == "receita_mensal"]
+    if not monthly:
         return
-    if answer.status is AnswerStatus.FAILED:
-        st.warning(answer.message or "Não consegui responder.")
-        if answer.sql:
-            with st.expander("Última SQL tentada (não executada com sucesso)"):
-                st.code(answer.sql, language="sql")
+    rows = json.loads(monthly[-1].result)
+    if not isinstance(rows, list) or len(rows) < 2:
         return
-    assert answer.sql is not None and answer.result is not None
-    explanation = explain_result(provider, question, answer.sql, answer.result)
-    if explanation:
-        st.write(explanation)
-    spec = choose_chart(answer.result)
-    if spec is not None:
-        xi, yi = answer.result.columns.index(spec.x), answer.result.columns.index(spec.y)
-        chart = result_chart(
-            spec.kind,
-            spec.x,
-            spec.y,
-            [row[xi] for row in answer.result.rows],
-            [float(row[yi]) for row in answer.result.rows],
-            _theme(),
-        )
-        st.altair_chart(chart, theme=None, width="stretch")
-    st.code(answer.sql, language="sql")
-    rows = [dict(zip(answer.result.columns, row, strict=True)) for row in answer.result.rows]
-    st.dataframe(rows, hide_index=True)
-    if answer.result.truncated:
-        st.caption(f"Resultado limitado às primeiras {len(answer.result.rows)} linhas.")
+    months = [date.fromisoformat(f"{r['mes']}-01") for r in rows]
+    chart = result_chart(
+        "line", "Mês", "Receita (R$)", months, [r["receita"] for r in rows], _theme()
+    )
+    st.altair_chart(chart, theme=None, width="stretch")
+
+
+def _show_reply(text: str, runs: list["ToolRun"]) -> None:
+    st.markdown(text)
+    _show_monthly_chart(runs)
+    _show_how_calculated(runs)
 
 
 def chat_page() -> None:
-    from lumen.chat.service import ChatService
+    from lumen.chat.assistant import ChatAssistant
     from lumen.llm.factory import ConfigurationError, build_provider
 
     _header(
-        "Chat · SQL visível",
-        "Pergunte aos dados",
-        "A SQL gerada fica sempre visível. Se eu não conseguir, digo que não consegui.",
+        "Chat · Assistente de dados",
+        "Converse com os dados",
+        "Pergunte do seu jeito. Os números vêm dos indicadores validados, e o cálculo fica "
+        'em "Ver como calculei".',
     )
     try:
-        provider = build_provider()
-        service = ChatService(provider, _connection(_db_key()))
+        assistant = ChatAssistant(build_provider(), _connection(_db_key()))
     except ConfigurationError as error:
         st.error(f"Chat indisponível: {error}")
         chips = "".join(f'<span class="lm-chip">{escape(q)}</span>' for q in EXAMPLE_QUESTIONS)
         st.html(
             '<div class="lm-card lm-empty"><div class="lm-empty-title">'
             '<span class="lm-pulse"></span>Aguardando a chave da IA</div>'
-            '<div class="lm-empty-text">Com a chave configurada no .env, o chat traduz a '
-            "pergunta em SQL, executa só leitura nos marts e mostra a SQL junto da resposta. "
-            "Exemplos do que você vai poder perguntar:</div>"
+            '<div class="lm-empty-text">Com a chave configurada no .env, você conversa com '
+            "os dados em português e recebe respostas simples, com números dos indicadores "
+            "validados. Exemplos do que você vai poder perguntar:</div>"
             f'<div class="lm-chips">{chips}</div></div>'
         )
         return
 
-    question = st.chat_input("Ex.: Qual foi a receita de cada mês em 2017?")
+    log: list[tuple[str, str, list[ToolRun]]] = st.session_state.setdefault("chat_log", [])
+    history: list[Message] = st.session_state.setdefault("chat_history", [])
+    if log and st.button("Nova conversa"):
+        st.session_state["chat_log"] = []
+        st.session_state["chat_history"] = []
+        st.rerun()
+    if not log:
+        st.caption("Sugestões: " + " · ".join(EXAMPLE_QUESTIONS))
+    for role, text, runs in log:
+        with st.chat_message(role):
+            if role == "assistant":
+                _show_reply(text, runs)
+            else:
+                st.markdown(text)
+
+    question = st.chat_input("Pergunte qualquer coisa sobre os dados da Vertex Store")
     if question:
         with st.chat_message("user"):
-            st.write(question)
-        with st.chat_message("assistant"), st.spinner("Consultando..."):
-            _show_answer(service.ask(question), question, provider)
+            st.markdown(question)
+        with st.chat_message("assistant"), st.spinner("Analisando os dados..."):
+            reply = assistant.respond(history, question)
+            _show_reply(reply.text, reply.runs)
+        log += [("user", question, []), ("assistant", reply.text, reply.runs)]
+        st.session_state["chat_history"] = _trim_history(reply.history)
 
 
 def render() -> None:

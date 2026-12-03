@@ -90,6 +90,7 @@ uv run python -m lumen.quality
 ### Assistente conversacional (ADR-0014)
 - `lumen.chat.assistant.ChatAssistant` conversa em português simples e mantém o histórico da sessão. Para obter números, chama ferramentas (`lumen.chat.tools`) que usam as regras validadas de `lumen.kpis`: resumo do negócio, receita mensal, top categorias e receita por estado. A ferramenta `consultar_sql` (com as travas do ADR-0007) fica como reserva.
 - **Nenhum número inventado:** cada número da resposta precisa vir de uma ferramenta. Arredondar ("R$ 15,7 milhões"), truncar ("mais de") e mostrar taxas em % é aceito; somas e variações calculadas pelo modelo, não. A resposta que cita número sem fonte recebe um pedido de reescrita; se o erro persistir, o assistente diz que não conseguiu responder.
+- **Na tela (Chat):** conversa com histórico na sessão (botão "Nova conversa"), resposta em texto com fonte maior, gráfico só para série mensal, e as ferramentas e a SQL usadas num "Ver como calculei" recolhido. A SQL nunca aparece por padrão.
 - Limite medido do plano gratuito (`gemini-3.5-flash-lite`, 2026-12-03): **15 requisições por minuto**. Cada resposta usa de 2 a 4 chamadas.
 
 ### Eval do chat
