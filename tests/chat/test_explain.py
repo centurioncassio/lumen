@@ -33,6 +33,10 @@ def test_explanation_with_result_numbers_is_kept() -> None:
         "O total do ano foi R$ 2.170.661,91.",  # computed sum
         "Novembro faturou cerca de 1,2 milhão.",  # rounded
         "Dezembro teve R$ 861.526,78.",  # off by one cent
+        "A receita cresceu 12% no ano.",  # percentage equal to a month number
+        "Novembro rendeu 11 vezes mais.",  # ratio equal to a month number
+        "Novembro somou 1172192.",  # known value rounded to an integer
+        "Janeiro teve saldo de -136943,46.",  # sign flipped
     ],
 )
 def test_explanation_citing_absent_number_is_discarded(text: str) -> None:

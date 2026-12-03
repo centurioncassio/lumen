@@ -41,6 +41,8 @@ def test_categories_are_bars_using_first_numeric_column() -> None:
         _result(["estado", "ticket"], [("SP", 1.0)]),  # single row
         _result(["a", "b"], [("x", "y"), ("z", "w")]),  # nothing numeric
         _result(["id", "v"], [(1, 2), (2, 3)]),  # integer x that is not a period
+        _result(["monthly_id", "v"], [(1, 2), (2, 3)]),  # period word only as a prefix
+        _result(["month", "v"], [(True, 2), (False, 3)]),  # booleans are not periods
         _result(["c", "v"], [(None, 1), ("b", 2)]),  # null category
         _result(["c", "v"], [(str(i), i) for i in range(MAX_CATEGORIES + 1)]),  # too many
     ],

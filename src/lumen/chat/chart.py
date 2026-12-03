@@ -11,7 +11,9 @@ from lumen.chat.executor import QueryResult
 
 MAX_CATEGORIES: Final = 30
 # Integer period columns (e.g. `d.month`, `year`) also make a time series.
-_PERIOD_NAME = re.compile(r"^(month|mes|mês|year|ano|week|semana|day|dia|quarter|trimestre)", re.I)
+_PERIOD_NAME = re.compile(
+    r"^(month|mes|mês|year|ano|week|semana|day|dia|quarter|trimestre)$", re.IGNORECASE
+)
 
 
 class ChartKind(StrEnum):
@@ -55,7 +57,9 @@ def choose_chart(result: QueryResult) -> ChartSpec | None:
     x, y = result.columns[0], result.columns[y_index]
     if all(isinstance(v, date | datetime) for v in x_values):
         return ChartSpec(ChartKind.LINE, x, y)
-    if all(isinstance(v, int) for v in x_values) and _PERIOD_NAME.match(x):
+    if all(isinstance(v, int) and not isinstance(v, bool) for v in x_values) and _PERIOD_NAME.match(
+        x
+    ):
         return ChartSpec(ChartKind.LINE, x, y)
     if all(isinstance(v, str) for v in x_values) and len(x_values) <= MAX_CATEGORIES:
         return ChartSpec(ChartKind.BAR, x, y)

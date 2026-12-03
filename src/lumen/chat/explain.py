@@ -15,8 +15,15 @@ from lumen.llm.provider import LLMError, LLMProvider
 PROMPT_VERSION: Final = "explanation_v1"
 SUMMARY_ROWS: Final = 20
 
-# A number as written in pt-BR (1.234,56) or plain (1234.56 / 1234); thousand groups optional.
-_NUMBER = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?")
+# A number as written in pt-BR (1.234,56) or plain (1234.56 / 1234), with its sign and an
+# optional suffix that marks a derived quantity (percentage, ratio).
+_NUMBER = re.compile(
+    r"(?<![\w.,])(-?)(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)"
+    r"(\s*(?:%|por\s*cento|vezes|x\b))?",
+    re.IGNORECASE,
+)
+# Source numbers: a leading minus counts only when it is not a separator (as in 2017-01-01).
+_SOURCE_NUMBER = re.compile(r"(?<![\w.-])-?\d+(?:\.\d+)?|\d+(?:\.\d+)?")
 
 
 def summarize_result(result: QueryResult) -> str:
@@ -30,39 +37,29 @@ def summarize_result(result: QueryResult) -> str:
     return "\n".join(lines)
 
 
-def _parse(token: str) -> tuple[Decimal, int] | None:
-    """Value and decimal places of a number token, reading `.`/`,` the pt-BR way."""
+def _parse(sign: str, token: str) -> Decimal | None:
+    """Value of a number token, reading `.`/`,` the pt-BR way."""
     if re.fullmatch(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?", token):
         token = token.replace(".", "")
-    token = token.replace(",", ".")
     try:
-        value = Decimal(token)
+        return Decimal(sign + token.replace(",", "."))
     except InvalidOperation:
         return None
-    exponent = value.as_tuple().exponent
-    places = -exponent if isinstance(exponent, int) and exponent < 0 else 0
-    return value, places
 
 
-def _source_numbers(*texts: str) -> list[Decimal]:
-    found: list[Decimal] = []
-    for text in texts:
-        for token in re.findall(r"-?\d+(?:\.\d+)?", text):
-            found.append(Decimal(token))
-    return found
+def _source_numbers(*texts: str) -> set[Decimal]:
+    return {Decimal(token) for text in texts for token in _SOURCE_NUMBER.findall(text)}
 
 
 def cites_only_known_numbers(explanation: str, question: str, sql: str, summary: str) -> bool:
-    """True when every number in the explanation equals (at its shown precision) a number
-    present in the question, the SQL or the result summary."""
+    """True when every number in the explanation is exactly (sign included) a number present
+    in the question, the SQL or the result summary. Percentages and ratios ("12%", "3 vezes")
+    are derived quantities and always rejected; so is any rounding of a known value."""
     known = _source_numbers(question, sql, summary)
-    for token in _NUMBER.findall(explanation):
-        parsed = _parse(token)
-        if parsed is None:
-            return False
-        value, places = parsed
-        quantum = Decimal(1).scaleb(-places)
-        if not any(abs(k).quantize(quantum) == value for k in known):
+    for match in _NUMBER.finditer(explanation):
+        sign, token, derived = match.groups()
+        value = _parse(sign, token)
+        if derived or value is None or value not in known:
             return False
     return True
 
