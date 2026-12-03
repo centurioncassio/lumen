@@ -330,10 +330,10 @@ def result_chart(
     if kind == "line":
         x_type: Literal["temporal", "ordinal"] = "temporal" if temporal else "ordinal"
         chart = base.mark_line(point=True, color=theme.accent).encode(
-            x=alt.X("x", type=x_type, title=x_title),
+            x=alt.X(field="x", type=x_type, title=x_title),
             y=alt.Y("y:Q", title=y_title),
             tooltip=[
-                alt.Tooltip("x", type=x_type, title=x_title),
+                alt.Tooltip(field="x", type=x_type, title=x_title),
                 alt.Tooltip("y:Q", title=y_title),
             ],
         )
