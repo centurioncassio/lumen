@@ -1,5 +1,6 @@
 """The Streamlit pages render on the sample without errors."""
 
+import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -9,8 +10,8 @@ from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.element_tree import Html
 
 from lumen.dashboard.app import dashboard_cards
-from lumen.dashboard.charts import brl, integer
-from lumen.dashboard.theme import DARK, LIGHT
+from lumen.dashboard.charts import brl, brl_compact, integer
+from lumen.dashboard.theme import DARK, LIGHT, MIN_FONT_PX, altair_config, page_css
 from lumen.kpis.overview import Summary, summary
 from lumen.kpis.period import Period
 from lumen.quality.report import CHECKS
@@ -131,3 +132,38 @@ def test_chat_page_without_llm_config_shows_clear_error(monkeypatch: pytest.Monk
 
     assert not app.exception
     assert any("GEMINI_API_KEY" in error.value for error in app.error)
+
+
+def test_typography_enforces_minimum_readable_font_size() -> None:
+    """Every CSS font-size (rem/px) and Altair axis label must be at least MIN_FONT_PX."""
+    rem_pattern = re.compile(r"font-size\s*:\s*([0-9.]+)rem")
+    px_pattern = re.compile(r"font-size\s*:\s*([0-9.]+)px")
+    for theme in (DARK, LIGHT):
+        css = page_css(theme)
+        for match in rem_pattern.findall(css):
+            assert float(match) * 16.0 >= MIN_FONT_PX, f"{match}rem below {MIN_FONT_PX}px"
+        for match in px_pattern.findall(css):
+            assert float(match) >= MIN_FONT_PX, f"{match}px below {MIN_FONT_PX}px"
+        axis = altair_config(theme)["axis"]
+        assert axis["labelFontSize"] >= MIN_FONT_PX
+        assert axis["titleFontSize"] >= MIN_FONT_PX
+
+
+def test_brl_compact_formats_pt_br_scales() -> None:
+    assert brl_compact(Decimal("1250000")) == "R$ 1,2 mi"
+    assert brl_compact(452300.0) == "R$ 452 mil"
+    assert brl_compact(890.0) == "R$ 890"
+
+
+def test_delay_review_page_renders_inline_dissatisfaction_meter(app_env: Path) -> None:
+    def page_only() -> None:
+        from lumen.dashboard.app import delay_review_page
+
+        delay_review_page()
+
+    app = AppTest.from_function(page_only).run(timeout=30)
+
+    assert not app.exception
+    html = _html(app)
+    assert "lm-share-fill" in html
+    assert "Queda:" in html
