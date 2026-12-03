@@ -45,14 +45,14 @@ def test_conversation_shows_text_hides_sql_and_keeps_history(
     texts = [m.value for m in app.markdown]
     assert any("vendedores na amostra" in t for t in texts)
     assert app.expander[0].label == "Ver como calculei"
-    assert all(c.value in "SELECT count(*) AS vendedores FROM marts.dim_seller" for c in app.code)
+    assert [c.value for c in app.code] == ["SELECT count(*) AS vendedores FROM marts.dim_seller"]
 
-    app.chat_input[0].set_value("e em detalhe?").run(timeout=30)
+    app.chat_input[0].set_value("e em 2018?").run(timeout=30)
 
     fake = app.session_state["fake"]
     assert [m.text for m in fake.conversations[-1] if m.role == "user"] == [
         "Quantos vendedores?",
-        "e em detalhe?",
+        "e em 2018?",
     ]
     assert len([m for m in app.chat_message]) == 4
 

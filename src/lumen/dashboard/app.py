@@ -450,8 +450,9 @@ def _show_monthly_chart(runs: list["ToolRun"]) -> None:
     monthly = [r for r in runs if r.call.name == "receita_mensal"]
     if not monthly:
         return
-    rows = json.loads(monthly[-1].result)
-    if not isinstance(rows, list) or len(rows) < 2:
+    result = json.loads(monthly[-1].result)
+    rows = [r for r in result if r.get("receita") is not None] if isinstance(result, list) else []
+    if len(rows) < 2:
         return
     months = [date.fromisoformat(f"{r['mes']}-01") for r in rows]
     chart = result_chart(
