@@ -114,6 +114,7 @@ uv run python -m lumen.quality
 - Limitações:
   - Uma única execução, de 11 turnos. Entre duas execuções no mesmo dia, a resposta certa do chat novo variou de 73% para 82%.
   - A latência inclui as esperas por 429 no plano gratuito (15 req/min).
+  - "Números conferidos" conta como não conferido um número correto que não é KPI (ex.: média de dias de atraso, "Linhas: 1"). Isso pesa mais no chat antigo, cujo texto inclui a tabela crua.
 
 | Data | Chat | Provedor/modelo | Turnos | Resposta certa | Números conferidos | "Não consegui" | Latência média |
 |---|---|---|---|---|---|---|---|
