@@ -150,8 +150,16 @@ html, body, .stApp {{
   color: var(--text);
   font-family: {BODY_FONT};
 }}
-[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"],
-[data-testid="stStatusWidget"] {{ display: none !important; }}
+/* Header and toolbar stay: they hold the button that reopens a collapsed sidebar. */
+[data-testid="stHeader"] {{ background: transparent !important; }}
+[data-testid="stToolbarActions"], [data-testid="stMainMenu"], [data-testid="stAppDeployButton"],
+[data-testid="stDecoration"], [data-testid="stStatusWidget"] {{ display: none !important; }}
+[data-testid="stExpandSidebarButton"] {{
+  color: var(--text) !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 10px !important;
+}}
 
 [data-testid="stMain"] {{
   overflow-y: auto;
