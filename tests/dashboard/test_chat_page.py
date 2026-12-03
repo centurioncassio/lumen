@@ -116,6 +116,34 @@ def test_hybrid_mode_counts_free_questions_per_session(tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("app_env")
+def test_first_question_replaces_welcome_and_pins_the_answer_top() -> None:
+    def chat_with_fake() -> None:
+        import streamlit as st
+
+        import lumen.llm.factory as factory
+        from lumen.dashboard.app import chat_page
+        from lumen.llm.conversation import AssistantTurn
+        from lumen.llm.fake import FakeLLMProvider
+
+        if "fake" not in st.session_state:
+            st.session_state["fake"] = FakeLLMProvider(turns=[AssistantTurn(text="Resposta.")])
+        factory.build_provider = lambda env=None: st.session_state["fake"]
+        chat_page()
+
+    def html_bodies(app: AppTest) -> list[str]:
+        return [str(e.proto.body) for e in app.get("html")]
+
+    app = AppTest.from_function(chat_with_fake).run(timeout=30)
+    assert any("lm-hero-title" in b for b in html_bodies(app))
+    app.chat_input(key="chat_input_welcome").set_value("Oi").run(timeout=30)
+
+    assert not app.exception, app.exception
+    assert not any("lm-hero-title" in b for b in html_bodies(app))
+    assert len(app.chat_message) == 2
+    assert sum("stChatMessageAvatarUser" in b for b in html_bodies(app)) == 1
+
+
+@pytest.mark.usefixtures("app_env")
 def test_suggestions_send_the_question_and_follow_ups_skip_the_one_asked() -> None:
     def chat_with_fake() -> None:
         import streamlit as st

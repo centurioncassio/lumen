@@ -512,6 +512,32 @@ def _typing(text: str) -> Iterator[str]:
             time.sleep(_TYPING_DELAY_S)
 
 
+# After an answer, show it from the top: the latest question goes to the top of the view,
+# like a commercial assistant, instead of Streamlit's stick-to-bottom scroll.
+_SCROLL_TO_LAST_QUESTION = """<script>
+(() => {
+  const avatars = document.querySelectorAll('[data-testid="stChatMessageAvatarUser"]');
+  const last = avatars[avatars.length - 1];
+  if (!last) return;
+  const question = last.closest('[data-testid="stChatMessage"]');
+  // Charts render after this script and Streamlit then sticks to the bottom: keep the
+  // question pinned while the answer settles, and let go as soon as the user scrolls.
+  let held = true;
+  const release = () => { held = false; };
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(
+    (name) => window.addEventListener(name, release, {once: true, capture: true})
+  );
+  const until = performance.now() + 2500;
+  const pin = () => {
+    if (!held || performance.now() > until) return;
+    question.scrollIntoView({block: "start"});
+    requestAnimationFrame(pin);
+  };
+  pin();
+})();
+</script>"""
+
+
 def _welcome(free_left: int | None) -> str | None:
     """Empty state: greeting and the question box at the center, suggestions below it."""
     note = (
@@ -616,7 +642,14 @@ def chat_page() -> None:
     if free_left is not None:
         st.sidebar.caption(f"Perguntas livres restantes nesta sessão: {free_left}")
 
-    typed = _welcome(free_left) if not log else None
+    pending: str | None = st.session_state.pop("chat_pending", None)
+    if not log and pending is None:
+        # The first question starts the conversation layout on a fresh run, so the
+        # welcome screen never sits above the turn being answered.
+        if first := _welcome(free_left):
+            _ask(first)
+            st.rerun()
+        return
     with st.container(key="lm-chat"):
         for i, (role, text, runs) in enumerate(log):
             if role == "assistant":
@@ -627,10 +660,12 @@ def chat_page() -> None:
             else:
                 with st.chat_message("user"):
                     st.markdown(text)
+    if st.session_state.pop("chat_scroll", False):
+        with st.container(key="lm-scroll"):
+            st.html(_SCROLL_TO_LAST_QUESTION, unsafe_allow_javascript=True)
 
-    if log:
-        typed = st.chat_input(CHAT_PLACEHOLDER, key="chat_input")
-    question = typed or st.session_state.pop("chat_pending", None)
+    typed = st.chat_input(CHAT_PLACEHOLDER, key="chat_input")
+    question = typed or pending
     if not question:
         return
     with st.container(key="lm-chat-new"):
@@ -653,6 +688,7 @@ def chat_page() -> None:
             st.write_stream(_typing(reply.text))
     log += [("user", question, []), ("assistant", reply.text, reply.runs)]
     st.session_state["chat_history"] = _trim_history(reply.history)
+    st.session_state["chat_scroll"] = True
     st.rerun()
 
 

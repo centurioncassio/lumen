@@ -170,10 +170,9 @@ html, body, .stApp {{
 }}
 [data-testid="stMainBlockContainer"] {{
   max-width: 100% !important;
-  min-height: 100vh;
-  /* Flex child of the scroll area: without this it shrinks to min-height and long chats
-     overflow under the sticky question box. */
-  flex-shrink: 0 !important;
+  /* Flex child of the scroll area: fills the space left by the sticky question box and
+     grows with long chats instead of shrinking under it. */
+  flex: 1 0 auto !important;
   padding: 1.35rem 2.1rem 1.4rem !important;
 }}
 
@@ -598,6 +597,9 @@ h1, h2, h3 {{
 [data-testid="stBottomBlockContainer"] {{ background: transparent !important; }}
 /* The sticky question box is opaque, so messages scrolling past it never show through. */
 [data-testid="stBottom"] > div {{ background: var(--bg) !important; }}
+/* Streamlit reuses the welcome block for the first turn: hide its leftovers while it runs. */
+.st-key-lm-chat [data-stale="true"] {{ display: none !important; }}
+.st-key-lm-scroll {{ display: none !important; }}
 /* Chat page: centered reading column, like a commercial assistant. */
 .st-key-lm-chat, .st-key-lm-chat-new, .st-key-lm-welcome {{
   max-width: 820px;
