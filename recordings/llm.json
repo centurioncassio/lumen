@@ -1,0 +1,6 @@
+{
+  "341d299904ad3744cafcd09c3b94fa36221ec7662effc4cef674f8ff9639ba56": "```sql\nSELECT \n    d.month,\n    SUM(o.order_value) AS revenue\nFROM marts.fct_orders o\nJOIN marts.dim_date d ON o.purchase_date = d.date_day\nWHERE d.year = 2017\n  AND o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY d.month\nORDER BY d.month;\n```",
+  "544deb2c79858cf12da461fc1399db078c1bf80fd556bde23fc345644a15fe38": "```sql\nSELECT \n    p.category_name_pt,\n    SUM(i.price + i.freight_value) AS revenue\nFROM marts.fct_order_items i\nJOIN marts.dim_product p ON i.product_id = p.product_id\nWHERE i.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY 1\nORDER BY revenue DESC\nLIMIT 5;\n```",
+  "71c4174a3ba7e12f63fa3a44437d6af85738082588d0d2619152a1a66f9ce7cb": "```sql\nSELECT \n    c.customer_state,\n    SUM(o.order_value) / COUNT(o.order_id) AS average_ticket\nFROM marts.fct_orders o\nJOIN marts.dim_customer c ON o.customer_id = c.customer_id\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY c.customer_state\nORDER BY average_ticket DESC\nLIMIT 1;\n```",
+  "9201283cd97e49432137004aab67cbfdb799617a52407f62173471791a1545b7": "```sql\nSELECT count(*) AS pedidos_atrasados\nFROM marts.fct_orders\nWHERE extract(year FROM purchase_date) = 2018\n  AND is_late = true;\n```"
+}
