@@ -129,3 +129,32 @@ def test_bad_arguments_and_unknown_tool_are_error_results(tools: ChatTools) -> N
         tools.run(ToolCall("resumo_do_negocio", {"inicio": "ontem"})).result
     )
     assert "erro" in json.loads(tools.run(ToolCall("apagar_tudo", {})).result)
+
+
+def test_states_can_be_ranked_by_average_ticket(
+    tools: ChatTools, connection: duckdb.DuckDBPyConnection
+) -> None:
+    expected = connection.execute(
+        "SELECT c.customer_state, round(sum(o.order_value) / count(*), 2) FROM marts.fct_orders o "
+        "JOIN marts.dim_customer c USING (customer_id) "
+        "WHERE o.order_status NOT IN ('canceled', 'unavailable') "
+        "GROUP BY 1 ORDER BY sum(o.order_value) / count(*) DESC LIMIT 1"
+    ).fetchone()
+    assert expected is not None
+
+    out = _run(tools, "receita_por_estado", ordenar_por="ticket_medio", limite=1)
+
+    assert isinstance(out, list)
+    assert len(out) == 1
+    assert out[0]["estado"] == expected[0]
+    assert out[0]["ticket_medio"] == float(expected[1])
+    by_revenue = _run(tools, "receita_por_estado")
+    assert isinstance(by_revenue, list)
+    revenues = [r["receita"] for r in by_revenue]
+    assert revenues == sorted(revenues, reverse=True)
+
+
+def test_unknown_state_order_is_an_error_result(tools: ChatTools) -> None:
+    out = _run(tools, "receita_por_estado", ordenar_por="nota")
+    assert isinstance(out, dict)
+    assert "ordenar_por" in out["erro"]

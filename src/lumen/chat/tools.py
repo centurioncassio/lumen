@@ -15,7 +15,7 @@ import duckdb
 
 from lumen.chat.executor import QueryTimeoutError, execute_bounded
 from lumen.chat.guard import UnsafeSQLError, reject_order_fan_out, validate_select
-from lumen.kpis.overview import revenue_by_state, summary, top_categories
+from lumen.kpis.overview import GroupRevenue, revenue_by_state, summary, top_categories
 from lumen.kpis.period import Period
 from lumen.kpis.revenue import monthly_revenue
 from lumen.llm.conversation import ToolCall, ToolSpec
@@ -42,6 +42,9 @@ class ToolRun:
 
 def _money(value: Decimal | None) -> float | None:
     return float(value) if value is not None else None
+
+
+_STATE_ORDER: Final = ("receita", "pedidos", "ticket_medio")
 
 
 def _period(args: dict[str, Any]) -> Period:
@@ -94,12 +97,18 @@ class ChatTools:
             ),
             ToolSpec(
                 "receita_por_estado",
-                "Receita, pedidos e ticket médio por estado do cliente, do maior para o menor.",
+                "Receita, pedidos e ticket médio por estado do cliente, do maior para o menor "
+                "no critério de ordenar_por.",
                 {
                     "type": "object",
                     "properties": {
                         **_PERIOD_PROPS,
                         "limite": {"type": "integer", "description": "Quantos (padrão 10)"},
+                        "ordenar_por": {
+                            "type": "string",
+                            "enum": list(_STATE_ORDER),
+                            "description": "Critério do ranking (padrão receita)",
+                        },
                     },
                 },
             ),
@@ -152,16 +161,25 @@ class ChatTools:
         ], None
 
     def _states(self, args: dict[str, Any]) -> tuple[Any, None]:
-        rows = revenue_by_state(self._connection, _period(args))[: int(args.get("limite") or 10)]
-        return [
+        order = str(args.get("ordenar_por") or "receita")
+        if order not in _STATE_ORDER:
+            raise ValueError(f"ordenar_por must be one of {sorted(_STATE_ORDER)}, got {order!r}")
+        groups = revenue_by_state(self._connection, _period(args))
+        rank: dict[str, Callable[[GroupRevenue], float]] = {
+            "receita": lambda g: float(g.revenue),
+            "pedidos": lambda g: float(g.orders),
+            "ticket_medio": lambda g: float(g.revenue) / g.orders if g.orders else -1.0,
+        }
+        rows = [
             {
                 "estado": g.name,
                 "receita": _money(g.revenue),
                 "pedidos": g.orders,
                 "ticket_medio": round(float(g.revenue) / g.orders, 2) if g.orders else None,
             }
-            for g in rows
-        ], None
+            for g in sorted(groups, key=rank[order], reverse=True)
+        ]
+        return rows[: int(args.get("limite") or 10)], None
 
     def _sql(self, args: dict[str, Any]) -> tuple[Any, str]:
         sql = str(args.get("sql", "")).strip().rstrip(";")
