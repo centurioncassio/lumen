@@ -101,6 +101,7 @@ uv run python -m lumen.quality
 ### Release do banco de marts (demo)
 - `uv run python -m lumen.release <tag> --publish` exporta só o schema `marts` para `dist/lumen_marts.duckdb` (sem raw nem staging) e publica o arquivo como asset da GitHub Release `<tag>` ([ADR-0009](docs/adr/0009-deploy.md)).
 - O checksum fica fixado em [`deploy/marts_release.json`](deploy/marts_release.json), que é versionado. Sem `--publish`, o comando só gera o arquivo e atualiza o pin.
+- **No deploy:** se o banco (`LUMEN_DUCKDB_PATH`, padrão `data/lumen.duckdb`) não existir, o app baixa o asset fixado no pin, confere o sha256 e só então abre. Com checksum errado, nada é aberto. Para repo privado, use `GITHUB_TOKEN` (com leitura de conteúdo). `LUMEN_RELEASE_REPO` troca o repositório.
 
 ### Amostra para testes
 - `tests/fixtures/olist_sample/` guarda 500 pedidos selecionados de forma determinística, com clientes, itens, pagamentos, reviews, produtos e vendedores relacionados. Não há chaves órfãs.
