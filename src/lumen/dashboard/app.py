@@ -467,9 +467,17 @@ def _show_reply(text: str, runs: list["ToolRun"]) -> None:
     _show_how_calculated(runs)
 
 
+def _wait_message(seconds: float) -> str:
+    return (
+        "A IA atingiu o limite de requisições por minuto do plano gratuito. "
+        f"Aguardando {seconds:.0f} s para tentar de novo..."
+    )
+
+
 def chat_page() -> None:
     from lumen.chat.assistant import ChatAssistant
     from lumen.llm.factory import ConfigurationError, build_provider
+    from lumen.llm.retry import notify_waits
 
     _header(
         "Chat · Assistente de dados",
@@ -512,7 +520,14 @@ def chat_page() -> None:
         with st.chat_message("user"):
             st.markdown(question)
         with st.chat_message("assistant"), st.spinner("Analisando os dados..."):
-            reply = assistant.respond(history, question)
+            waiting = st.empty()
+
+            def show_wait(seconds: float) -> None:
+                waiting.info(_wait_message(seconds))
+
+            with notify_waits(show_wait):
+                reply = assistant.respond(history, question)
+            waiting.empty()
             _show_reply(reply.text, reply.runs)
         log += [("user", question, []), ("assistant", reply.text, reply.runs)]
         st.session_state["chat_history"] = _trim_history(reply.history)

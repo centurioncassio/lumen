@@ -57,6 +57,18 @@ def test_retries_on_429_then_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(transport.requests) == 2
 
 
+def test_429_waits_the_retry_after_header(monkeypatch: pytest.MonkeyPatch) -> None:
+    slept: list[float] = []
+    monkeypatch.setattr("time.sleep", slept.append)
+    headers = Message()
+    headers["Retry-After"] = "7"
+    error = urllib.error.HTTPError(API_URL, 429, "error", headers, io.BytesIO(b""))
+    transport = _Transport([error, _ok("SELECT 1")])
+
+    assert GroqProvider("k", "m", transport=transport).complete("s", "q") == "SELECT 1"
+    assert slept == [7.0]
+
+
 def test_persistent_429_raises_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("time.sleep", lambda _s: None)
     transport = _Transport([_http_error(429)] * 4)

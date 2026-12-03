@@ -134,5 +134,17 @@ class GeminiProvider:
             return request()
         except errors.APIError as error:
             if error.code == _HTTP_TOO_MANY_REQUESTS:
-                raise RateLimitError(str(error)) from error
+                raise RateLimitError(str(error), _retry_delay_s(error.details)) from error
             raise LLMError(str(error)) from error
+
+
+def _retry_delay_s(details: Any) -> float | None:
+    """The `retryDelay` of the google.rpc.RetryInfo in a 429 body (e.g. "34s"), if any."""
+    try:
+        entries = details["error"]["details"]
+        for entry in entries:
+            if str(entry.get("@type", "")).endswith("google.rpc.RetryInfo"):
+                return float(str(entry["retryDelay"]).removesuffix("s"))
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    return None
