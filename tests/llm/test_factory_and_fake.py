@@ -1,6 +1,6 @@
 import pytest
 
-from lumen.llm.factory import ConfigurationError, build_provider
+from lumen.llm.factory import ConfigurationError, build_hybrid, build_provider
 from lumen.llm.fake import FakeLLMProvider
 from lumen.llm.provider import LLMError
 
@@ -30,3 +30,32 @@ def test_fake_provider_is_deterministic_and_records_calls() -> None:
     assert fake.calls == [("s", "u1"), ("s", "u2")]
     with pytest.raises(LLMError):
         fake.complete("s", "u3")
+
+
+def test_hybrid_is_built_only_when_selected() -> None:
+    assert build_hybrid({"LUMEN_LLM_PROVIDER": "gemini"}) is None
+
+    without_key = build_hybrid({"LUMEN_LLM_PROVIDER": "hybrid"})
+    assert without_key is not None
+    assert without_key.real is None
+    assert without_key.offline.name == "offline"
+    assert without_key.free_questions == 5
+
+    with_key = build_hybrid(
+        {
+            "LUMEN_LLM_PROVIDER": "hybrid",
+            "GEMINI_API_KEY": "k",
+            "GEMINI_MODEL": "m",
+            "LUMEN_LLM_CACHE": "0",
+            "LUMEN_DEMO_FREE_QUESTIONS": "2",
+        }
+    )
+    assert with_key is not None
+    assert with_key.real is not None
+    assert with_key.real.name == "gemini:m"
+    assert with_key.free_questions == 2
+
+
+def test_hybrid_rejects_invalid_limit() -> None:
+    with pytest.raises(ConfigurationError, match="LUMEN_DEMO_FREE_QUESTIONS"):
+        build_hybrid({"LUMEN_LLM_PROVIDER": "hybrid", "LUMEN_DEMO_FREE_QUESTIONS": "muitas"})

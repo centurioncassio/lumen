@@ -14,6 +14,10 @@ from lumen.llm.provider import LLMError, LLMProvider
 from lumen.llm.store import ResponseStore, request_key
 
 
+class NotRecordedError(LLMError):
+    """No recording matches the request."""
+
+
 class OfflineProvider:
     """Answers only requests recorded earlier; anything else is an LLMError."""
 
@@ -27,7 +31,7 @@ class OfflineProvider:
     def complete(self, system: str, user: str) -> str:
         recorded = self._recordings.get(request_key(system, user))
         if recorded is None:
-            raise LLMError("modo offline: não há resposta gravada para esta pergunta")
+            raise NotRecordedError("modo offline: não há resposta gravada para esta pergunta")
         return recorded
 
     def converse(
@@ -36,7 +40,7 @@ class OfflineProvider:
         key = request_key("converse", dump_request(system, list(messages), list(tools)))
         recorded = self._recordings.get(key)
         if recorded is None:
-            raise LLMError("modo offline: não há resposta gravada para esta conversa")
+            raise NotRecordedError("modo offline: não há resposta gravada para esta conversa")
         return load_turn(recorded)
 
 
