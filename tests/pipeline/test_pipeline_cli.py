@@ -31,5 +31,17 @@ def test_stops_at_first_failure(capsys: pytest.CaptureFixture[str]) -> None:
     assert "falhou em: a" in capsys.readouterr().out
 
 
+def test_exception_in_step_stops_with_message(capsys: pytest.CaptureFixture[str]) -> None:
+    def boom() -> int:
+        raise ValueError("sem token")
+
+    calls: list[str] = []
+
+    assert run([("a", boom), _step(calls, "b", 0)]) == 1
+    assert calls == []
+    out = capsys.readouterr().out
+    assert "sem token" in out and "falhou em: a" in out
+
+
 def test_default_steps_cover_ingestion_dbt_and_quality() -> None:
     assert [name for name, _ in STEPS] == ["ingestão", "dbt build", "qualidade"]

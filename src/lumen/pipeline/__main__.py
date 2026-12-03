@@ -40,7 +40,12 @@ STEPS: Sequence[tuple[str, Callable[[], int]]] = (
 def run(steps: Sequence[tuple[str, Callable[[], int]]] = STEPS) -> int:
     for name, step in steps:
         print(f"== {name}", flush=True)
-        if step() != 0:
+        try:
+            code = step()
+        except Exception as error:  # any step failure must stop the run with a clear message
+            print(f"== erro: {error!r}", flush=True)
+            code = 1
+        if code != 0:
             print(f"== falhou em: {name}", flush=True)
             return 1
     print("== pipeline ok", flush=True)
