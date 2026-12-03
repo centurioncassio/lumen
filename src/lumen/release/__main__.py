@@ -11,6 +11,8 @@ from pathlib import Path
 from lumen.release.export import ASSET_NAME, describe_release, export_marts, write_pin
 from lumen.settings import duckdb_path
 
+ATTRIBUTION = "Dados: Olist Brazilian E-Commerce Public Dataset (Kaggle), CC BY-NC-SA 4.0."
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m lumen.release")
@@ -36,7 +38,7 @@ def main() -> None:
                 "--title",
                 f"Marts {args.tag}",
                 "--notes",
-                f"Banco DuckDB só com os marts (ADR-0009). sha256: {release.sha256}",
+                f"Banco DuckDB só com os marts (ADR-0009). sha256: {release.sha256}. {ATTRIBUTION}",
             ],
             check=True,
         )

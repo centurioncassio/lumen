@@ -32,7 +32,8 @@ def export_marts(source: Path, target: Path) -> dict[str, int]:
     counts: dict[str, int] = {}
     with duckdb.connect(str(target)) as conn:
         db_row = conn.execute("SELECT current_database()").fetchone()
-        assert db_row is not None
+        if db_row is None:
+            raise RuntimeError("could not read the target database name")
         dst = f'"{db_row[0]}".{ALLOWED_SCHEMA}'  # qualified: the file name may equal the schema
         conn.execute("ATTACH ? AS src (READ_ONLY)", [str(source)])
         tables = [
@@ -49,7 +50,8 @@ def export_marts(source: Path, target: Path) -> dict[str, int]:
                 f'CREATE TABLE {dst}."{table}" AS SELECT * FROM src.{ALLOWED_SCHEMA}."{table}"'
             )
             row = conn.execute(f'SELECT count(*) FROM {dst}."{table}"').fetchone()
-            assert row is not None
+            if row is None:
+                raise RuntimeError(f"could not count rows of marts.{table}")
             counts[table] = int(row[0])
         conn.execute("DETACH src")
     return counts
