@@ -9,6 +9,7 @@ Needs Google Chrome installed; Playwright drives it.
 """
 
 import sys
+import time
 from pathlib import Path
 
 from playwright.sync_api import Page, sync_playwright
@@ -40,27 +41,32 @@ def main() -> None:
 
         page.goto(APP_URL)  # 0:00 problem, dashboard still
         page.wait_for_selector(".lm-title", timeout=120_000)
-        hold(page, 15)
-        for x, y in ((420, 170), (640, 170), (860, 170), (520, 400), (1000, 400)):  # 0:15 KPIs
-            page.mouse.move(x, y, steps=25)
-            hold(page, 5)
+        start = time.monotonic()
+
+        def until(mark_s: float) -> None:  # hold until the roteiro timestamp
+            hold(page, max(0.0, mark_s - (time.monotonic() - start)))
+
+        until(15)
+        for i, (x, y) in enumerate(((420, 170), (640, 170), (860, 170), (520, 400), (1000, 400))):
+            page.mouse.move(x, y, steps=25)  # 0:15 KPIs
+            until(15 + 6 * (i + 1))
 
         page.get_by_text("Qualidade", exact=True).click()  # 0:45 quality
         page.wait_for_selector("text=Os dados são confiáveis?", timeout=60_000)
-        hold(page, 14)
+        until(60)
 
         page.get_by_text("Chat", exact=True).click()  # 1:00 assistant
         page.wait_for_selector(".lm-hero-title", timeout=60_000)
         hold(page, 3)
         ask(page, "Qual foi a receita de cada mês em 2017?")
-        hold(page, 15)
+        until(95)
         page.get_by_text("Ver como calculei").first.click()  # 1:35 audit trail
-        hold(page, 14)
+        until(110)
 
         page.get_by_text("Nova conversa").click()  # 1:50 second question
         page.wait_for_selector(".lm-hero-title", timeout=60_000)
         ask(page, "Qual estado tem o maior ticket médio?")
-        hold(page, 10)
+        until(125)
 
         context.close()  # the video file is written on close
         browser.close()
