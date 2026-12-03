@@ -68,8 +68,8 @@ Cada decisão relevante tem um ADR com opções, prós e contras ([índice](docs
 ## Limitações
 - **Dados estáticos:** Olist, de 2016 a 2018, com licença CC BY-NC-SA 4.0 (uso não comercial).
 - **O assistente erra:** acertou 82% das respostas no eval conversacional. Um erro medido: perguntas sem ferramenta própria caem na SQL de reserva, que pode usar outra definição. A trava bloqueia número sem fonte, mas não garante que a pergunta foi bem entendida.
-- **Evals pequenos:** 11 turnos e 42 perguntas, cada um com uma única execução. No mesmo dia, a resposta certa do assistente variou de 73% a 82% entre duas execuções.
-- **Plano gratuito do LLM:** 15 requisições por minuto (medido). Cada resposta usa de 2 a 4 chamadas, e no limite o chat espera o tempo pedido pelo provedor.
+- **Evals pequenos:** 11 turnos e 42 perguntas, cada um com uma única execução. O LLM varia entre execuções, então diferenças pequenas não são conclusivas.
+- **Plano gratuito do LLM:** 15 requisições por minuto ([medido na #74](../../issues/74)). Cada resposta usa várias chamadas, e no limite o chat espera o tempo pedido pelo provedor.
 - **Análise atraso × nota:** mede associação, não causalidade.
 - **Um usuário por vez:** sem login nem multiusuário, por escolha de escopo ([visão](docs/vision.md)).
 
@@ -170,7 +170,7 @@ uv run python -m lumen.quality
   - conversa com histórico na sessão ("Nova conversa" no menu) e sugestões de acompanhamento;
   - gráfico só para série mensal;
   - as ferramentas e a SQL usadas ficam num "Ver como calculei" recolhido. A SQL nunca aparece por padrão.
-- Limite medido do plano gratuito (`gemini-3.5-flash-lite`, 2026-12-03): **15 requisições por minuto**. Cada resposta usa de 2 a 4 chamadas.
+- Limite do plano gratuito (`gemini-3.5-flash-lite`, [medido na #74](../../issues/74)): **15 requisições por minuto**. Cada resposta usa várias chamadas (uma por rodada de ferramentas).
 
 ### Eval do chat
 - Conjunto versionado: [`evals/chat_eval_v1.json`](evals/chat_eval_v1.json), com 42 perguntas e a SQL de referência de cada uma, seguindo as definições dos ADR-0010 e ADR-0011.
@@ -190,8 +190,8 @@ uv run python -m lumen.quality
 - **Números conferidos:** dos números citados no texto, a fração que bate com um KPI validado (período todo e cada ano), com a referência ou com a própria pergunta.
 - O chat novo mantém o histórico. O antigo responde cada pergunta isolada, como fazia, e o texto dele é a explicação mais a tabela que mostrava.
 - Limitações:
-  - Uma única execução, de 11 turnos. Entre duas execuções no mesmo dia, a resposta certa do chat novo variou de 73% para 82%.
-  - A latência inclui as esperas por 429 no plano gratuito (15 req/min).
+  - Uma única execução, de 11 turnos. O LLM varia entre execuções; o resultado de uma execução não é um intervalo de confiança.
+  - A latência inclui as esperas por 429 no plano gratuito.
   - "Números conferidos" conta como não conferido um número correto que não é KPI (ex.: média de dias de atraso, "Linhas: 1"). Isso pesa mais no chat antigo, cujo texto inclui a tabela crua.
 
 | Data | Chat | Provedor/modelo | Turnos | Resposta certa | Números conferidos | "Não consegui" | Latência média |
