@@ -1,0 +1,304 @@
+{
+  "provider": "gemini:gemini-3.5-flash-lite",
+  "total": 42,
+  "execution_accuracy": 0.8809523809523809,
+  "valid_sql_rate": 1.0,
+  "could_not_answer_rate": 0.047619047619047616,
+  "mean_latency_s": 2.3178310904775223,
+  "outcomes": [
+    {
+      "id": "receita_total",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.6937290000205394,
+      "sql": "SELECT sum(order_value) AS receita_total\nFROM marts.fct_orders\nWHERE order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "receita_2017",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.6604360999772325,
+      "sql": "SELECT sum(order_value) AS receita\nFROM marts.fct_orders\nWHERE order_status NOT IN ('canceled', 'unavailable')\n  AND extract(year FROM purchase_date) = 2017"
+    },
+    {
+      "id": "receita_2018",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.5832120999984909,
+      "sql": "SELECT sum(order_value) AS receita_2018\nFROM marts.fct_orders\nWHERE order_status NOT IN ('canceled', 'unavailable')\n  AND extract(year FROM purchase_date) = 2018"
+    },
+    {
+      "id": "receita_mensal_2017",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.6881523000192828,
+      "sql": "SELECT\n    d.month,\n    SUM(o.order_value) AS revenue\nFROM marts.fct_orders o\nJOIN marts.dim_date d ON o.purchase_date = d.date_day\nWHERE d.year = 2017\n  AND o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY d.month\nORDER BY d.month"
+    },
+    {
+      "id": "receita_trimestral_2018",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7196150000090711,
+      "sql": "SELECT \n    d.quarter,\n    sum(o.order_value) AS revenue\nFROM marts.fct_orders o\nJOIN marts.dim_date d ON o.purchase_date = d.date_day\nWHERE d.year = 2018\n  AND o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY d.quarter\nORDER BY d.quarter"
+    },
+    {
+      "id": "receita_por_ano",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.8162998000043444,
+      "sql": "SELECT \n    d.year,\n    sum(o.order_value) AS revenue\nFROM marts.fct_orders o\nJOIN marts.dim_date d ON o.purchase_date = d.date_day\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY d.year\nORDER BY d.year"
+    },
+    {
+      "id": "mes_maior_receita",
+      "status": "answered",
+      "correct": false,
+      "latency_s": 0.8322441999916919,
+      "sql": "SELECT \n    strftime(d.date_day, '%Y-%m') AS ano_mes,\n    sum(o.order_value) AS receita\nFROM marts.fct_orders o\nJOIN marts.dim_date d ON o.purchase_date = d.date_day\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY 1\nORDER BY receita DESC\nLIMIT 1"
+    },
+    {
+      "id": "receita_nov_2017",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7947111999965273,
+      "sql": "SELECT sum(order_value) AS receita\nFROM marts.fct_orders\nWHERE order_status NOT IN ('canceled', 'unavailable')\n  AND EXTRACT(YEAR FROM purchase_date) = 2017\n  AND EXTRACT(MONTH FROM purchase_date) = 11"
+    },
+    {
+      "id": "receita_black_friday",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.6133840999973472,
+      "sql": "SELECT sum(order_value) AS receita\nFROM marts.fct_orders\nWHERE purchase_date = '2017-11-24'\n  AND order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "dia_maior_receita",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.6129760000039823,
+      "sql": "SELECT \n    purchase_date,\n    SUM(order_value) AS revenue\nFROM marts.fct_orders\nWHERE order_status NOT IN ('canceled', 'unavailable')\nGROUP BY purchase_date\nORDER BY revenue DESC\nLIMIT 1"
+    },
+    {
+      "id": "pedidos_receita_total",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7634766999981366,
+      "sql": "SELECT count(order_id) AS orders_with_revenue\nFROM marts.fct_orders\nWHERE order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "pedidos_total",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.5723248999856878,
+      "sql": "SELECT count(order_id) AS total_pedidos\nFROM marts.fct_orders"
+    },
+    {
+      "id": "pedidos_por_status",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7323131999874022,
+      "sql": "SELECT\n    order_status,\n    count(order_id) AS order_count\nFROM marts.fct_orders\nGROUP BY order_status\nORDER BY order_count DESC"
+    },
+    {
+      "id": "pedidos_cancelados",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.616497699986212,
+      "sql": "SELECT count(*) AS canceled_orders_count\nFROM marts.fct_orders\nWHERE order_status = 'canceled'"
+    },
+    {
+      "id": "pedidos_mensais_2018",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7713569999905303,
+      "sql": "SELECT\n  d.month,\n  count(o.order_id) AS order_count\nFROM marts.fct_orders o\nJOIN marts.dim_date d\n  ON o.purchase_date = d.date_day\nWHERE d.year = 2018\n  AND o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY d.month\nORDER BY d.month"
+    },
+    {
+      "id": "ticket_medio",
+      "status": "failed",
+      "correct": false,
+      "latency_s": 14.800829999992857,
+      "sql": null
+    },
+    {
+      "id": "ticket_medio_2017",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 1.2288633999996819,
+      "sql": "SELECT \n    sum(order_value) / count(order_id) AS ticket_medio\nFROM marts.fct_orders\nWHERE extract(year FROM purchase_date) = 2017\n  AND order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "estado_maior_ticket",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7735061999992467,
+      "sql": "SELECT \n    c.customer_state,\n    SUM(o.order_value) / COUNT(o.order_id) AS average_ticket\nFROM marts.fct_orders o\nJOIN marts.dim_customer c ON o.customer_id = c.customer_id\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY c.customer_state\nORDER BY average_ticket DESC\nLIMIT 1"
+    },
+    {
+      "id": "receita_por_estado_top5",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7259588000015356,
+      "sql": "SELECT \n    c.customer_state,\n    SUM(o.order_value) AS receita\nFROM marts.fct_orders o\nJOIN marts.dim_customer c ON o.customer_id = c.customer_id\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY c.customer_state\nORDER BY receita DESC\nLIMIT 5"
+    },
+    {
+      "id": "receita_sp",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.690643000009004,
+      "sql": "SELECT sum(o.order_value) AS receita\nFROM marts.fct_orders o\nJOIN marts.dim_customer c ON o.customer_id = c.customer_id\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\n  AND c.customer_state = 'SP'"
+    },
+    {
+      "id": "pedidos_por_estado_top3",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7778126999910455,
+      "sql": "SELECT \n    c.customer_state,\n    COUNT(o.order_id) AS order_count,\n    SUM(o.order_value) AS revenue\nFROM marts.fct_orders o\nJOIN marts.dim_customer c ON o.customer_id = c.customer_id\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY c.customer_state\nORDER BY revenue DESC\nLIMIT 3"
+    },
+    {
+      "id": "cidade_mais_pedidos",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.681128299998818,
+      "sql": "SELECT \n    c.customer_city,\n    count(o.order_id) as total_pedidos\nFROM marts.fct_orders o\nJOIN marts.dim_customer c ON o.customer_id = c.customer_id\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY c.customer_city\nORDER BY total_pedidos DESC\nLIMIT 1"
+    },
+    {
+      "id": "clientes_unicos",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 1.032981300028041,
+      "sql": "SELECT count(DISTINCT customer_unique_id) AS clientes_unicos\nFROM marts.dim_customer c\nJOIN marts.fct_orders o ON c.customer_id = o.customer_id\nWHERE o.order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "top5_categorias",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7333188999909908,
+      "sql": "SELECT \n    p.category_name_pt,\n    SUM(i.price + i.freight_value) AS revenue\nFROM marts.fct_order_items i\nJOIN marts.dim_product p ON i.product_id = p.product_id\nWHERE i.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY p.category_name_pt\nORDER BY revenue DESC\nLIMIT 5"
+    },
+    {
+      "id": "categoria_mais_itens",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7981662999955006,
+      "sql": "SELECT \n    p.category_name_pt,\n    COUNT(i.order_item_id) AS total_itens_vendidos\nFROM marts.fct_order_items i\nJOIN marts.dim_product p ON i.product_id = p.product_id\nJOIN marts.fct_orders o ON i.order_id = o.order_id\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\nGROUP BY p.category_name_pt\nORDER BY total_itens_vendidos DESC\nLIMIT 1"
+    },
+    {
+      "id": "receita_informatica",
+      "status": "answered",
+      "correct": false,
+      "latency_s": 0.843152600020403,
+      "sql": "SELECT \n    sum(i.price + i.freight_value) AS receita\nFROM marts.fct_order_items i\nJOIN marts.dim_product p ON i.product_id = p.product_id\nWHERE p.category_name = 'informatica_acessorios'\n  AND i.order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "num_categorias",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.5983804000134114,
+      "sql": "SELECT count(DISTINCT category_name) AS category_count\nFROM marts.dim_product"
+    },
+    {
+      "id": "frete_medio_item",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.9441496999934316,
+      "sql": "SELECT \n    avg(oi.freight_value) AS valor_medio_frete\nFROM marts.fct_order_items AS oi\nWHERE oi.order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "preco_medio_item",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.6137114000157453,
+      "sql": "SELECT avg(price) AS preco_medio_item\nFROM marts.fct_order_items\nWHERE order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "itens_vendidos",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.5598345000180416,
+      "sql": "SELECT sum(items_count) AS total_itens_vendidos\nFROM marts.fct_orders\nWHERE order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "vendedor_maior_receita",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.5840332000225317,
+      "sql": "SELECT seller_id\nFROM marts.fct_order_items\nWHERE order_status NOT IN ('canceled', 'unavailable')\nGROUP BY seller_id\nORDER BY sum(price + freight_value) DESC\nLIMIT 1"
+    },
+    {
+      "id": "vendedores_por_estado_top3",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.5924009000009391,
+      "sql": "SELECT seller_state, count(*) AS total_vendedores\nFROM marts.dim_seller\nGROUP BY seller_state\nORDER BY total_vendedores DESC\nLIMIT 3"
+    },
+    {
+      "id": "taxa_atraso",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 3.07970820000628,
+      "sql": "SELECT \n    sum(CASE WHEN is_late THEN 1 ELSE 0 END)::DECIMAL(12,4) / count(delivered_to_customer_at) AS late_delivery_rate\nFROM marts.fct_orders\nWHERE delivered_to_customer_at IS NOT NULL"
+    },
+    {
+      "id": "atrasados_2018",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.6335105000180192,
+      "sql": "SELECT count(order_id) AS late_orders_count\nFROM marts.fct_orders\nWHERE extract(year FROM purchase_date) = 2018\n  AND is_late = true"
+    },
+    {
+      "id": "taxa_atraso_mensal_2017",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.7520480999955907,
+      "sql": "SELECT \n    d.month,\n    CAST(SUM(CASE WHEN o.is_late THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(o.delivered_to_customer_at) AS late_delivery_rate\nFROM marts.fct_orders o\nJOIN marts.dim_date d ON o.purchase_date = d.date_day\nWHERE d.year = 2017 \n  AND o.delivered_to_customer_at IS NOT NULL\nGROUP BY d.month\nORDER BY d.month"
+    },
+    {
+      "id": "estado_maior_atraso",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 15.359854799986351,
+      "sql": "SELECT c.customer_state,\n       CAST(SUM(CASE WHEN o.is_late THEN 1 ELSE 0 END) AS DOUBLE) / COUNT(o.delivered_to_customer_at) AS late_delivery_rate\nFROM marts.fct_orders o\nJOIN marts.dim_customer c ON o.customer_id = c.customer_id\nWHERE o.delivered_to_customer_at IS NOT NULL\nGROUP BY c.customer_state\nORDER BY late_delivery_rate DESC\nLIMIT 1"
+    },
+    {
+      "id": "prazo_medio_entrega",
+      "status": "answered",
+      "correct": false,
+      "latency_s": 6.95592380000744,
+      "sql": "SELECT avg(delivery_days) AS avg_delivery_days\nFROM marts.fct_orders\nWHERE delivery_days IS NOT NULL\n  AND order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "nota_media",
+      "status": "failed",
+      "correct": false,
+      "latency_s": 14.793864899984328,
+      "sql": null
+    },
+    {
+      "id": "nota_atrasados",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 1.0010109999857377,
+      "sql": "SELECT avg(o.review_score) AS nota_media\nFROM marts.fct_orders AS o\nWHERE o.is_late = TRUE\n  AND o.delivered_to_customer_at IS NOT NULL"
+    },
+    {
+      "id": "nota_por_score",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 15.20243269999628,
+      "sql": "SELECT\n    review_score,\n    COUNT(order_id) AS order_count\nFROM marts.fct_orders\nWHERE review_score IS NOT NULL\nGROUP BY review_score\nORDER BY review_score"
+    },
+    {
+      "id": "pedidos_nota_1",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 0.6153764000046067,
+      "sql": "SELECT count(order_id) AS orders_count\nFROM marts.fct_orders\nWHERE review_score = 1"
+    },
+    {
+      "id": "receita_fim_de_semana",
+      "status": "answered",
+      "correct": true,
+      "latency_s": 1.5055745000136085,
+      "sql": "SELECT \n    sum(o.order_value) AS receita_fim_de_semana\nFROM marts.fct_orders o\nJOIN marts.dim_date d ON o.purchase_date = d.date_day\nWHERE o.order_status NOT IN ('canceled', 'unavailable')\n  AND d.iso_day_of_week IN (6, 7)"
+    }
+  ]
+}

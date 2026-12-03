@@ -76,6 +76,17 @@ uv run python -m lumen.quality
 - Página "Chat" do app. Pergunta em português → SQL validada → execução limitada → tabela, com a SQL sempre visível.
 - Travas: [ADR-0007](docs/adr/0007-seguranca-chat-sql.md). Prompt versionado em `src/lumen/chat/prompts/`.
 
+### Eval do chat
+- Conjunto versionado: [`evals/chat_eval_v1.json`](evals/chat_eval_v1.json), com 42 perguntas e a SQL de referência de cada uma, seguindo as definições dos ADR-0010 e ADR-0011.
+- Rodar sob demanda (cada pergunta gasta cota do plano gratuito): `uv run python -m lumen.eval`. O cache fica desligado, então toda chamada é real. O relatório completo vai para `evals/results/`.
+- **Execution accuracy:** o resultado do chat precisa ter o mesmo número de linhas, e cada coluna da referência precisa bater com uma coluna do chat. A comparação ignora a ordem e o nome das colunas, ignora colunas extras e compara números com 10 dígitos significativos. As linhas continuam pareadas: trocar valores entre linhas conta como erro.
+- **SQL válida:** entre as perguntas em que o modelo escreveu SQL, a fração cuja SQL final passou na trava e executou. **"Não consegui":** a fração sem resposta, por falha, pedido de esclarecimento ou IA indisponível.
+- Limitação conhecida: uma resposta certa em outro formato conta como erro. Ex.: `'2017-11'` no lugar da data `2017-11-01`.
+
+| Data | Provedor/modelo | Perguntas | Execution accuracy | SQL válida | "Não consegui" | Latência média |
+|---|---|---|---|---|---|---|
+| 2026-12-03 | gemini:gemini-3.5-flash-lite | 42 | 88% | 100% | 5% | 2.3 s |
+
 ### Amostra para testes
 - `tests/fixtures/olist_sample/` guarda 500 pedidos selecionados de forma determinística, com clientes, itens, pagamentos, reviews, produtos e vendedores relacionados. Não há chaves órfãs.
 - A geolocalização é limitada a 5 linhas por prefixo de CEP.
