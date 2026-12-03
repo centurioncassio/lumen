@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "receita_total",
+      "question": "Qual foi a receita total da loja?",
+      "sql": "SELECT sum(o.order_value) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "receita_2017",
+      "question": "Qual foi a receita de 2017?",
+      "sql": "SELECT sum(o.order_value) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND year(o.purchase_date) = 2017"
+    },
+    {
+      "id": "receita_2018",
+      "question": "Quanto a loja faturou em 2018?",
+      "sql": "SELECT sum(o.order_value) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND year(o.purchase_date) = 2018"
+    },
+    {
+      "id": "receita_mensal_2017",
+      "question": "Qual foi a receita de cada mês em 2017?",
+      "sql": "SELECT month(o.purchase_date) AS mes, sum(o.order_value) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND year(o.purchase_date) = 2017 GROUP BY 1 ORDER BY 1"
+    },
+    {
+      "id": "receita_trimestral_2018",
+      "question": "Qual foi a receita por trimestre em 2018?",
+      "sql": "SELECT quarter(o.purchase_date) AS tri, sum(o.order_value) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND year(o.purchase_date) = 2018 GROUP BY 1 ORDER BY 1"
+    },
+    {
+      "id": "receita_por_ano",
+      "question": "Qual a receita de cada ano?",
+      "sql": "SELECT year(o.purchase_date) AS ano, sum(o.order_value) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY 1"
+    },
+    {
+      "id": "mes_maior_receita",
+      "question": "Em qual mês (ano e mês) a receita foi a maior?",
+      "sql": "SELECT date_trunc('month', o.purchase_date) AS mes FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY sum(o.order_value) DESC LIMIT 1"
+    },
+    {
+      "id": "receita_nov_2017",
+      "question": "Quanto faturamos em novembro de 2017?",
+      "sql": "SELECT sum(o.order_value) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND o.purchase_date BETWEEN DATE '2017-11-01' AND DATE '2017-11-30'"
+    },
+    {
+      "id": "receita_black_friday",
+      "question": "Qual foi a receita no dia 24 de novembro de 2017?",
+      "sql": "SELECT sum(o.order_value) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND o.purchase_date = DATE '2017-11-24'"
+    },
+    {
+      "id": "dia_maior_receita",
+      "question": "Qual foi o dia com a maior receita?",
+      "sql": "SELECT o.purchase_date FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY sum(o.order_value) DESC LIMIT 1"
+    },
+    {
+      "id": "pedidos_receita_total",
+      "question": "Quantos pedidos geraram receita?",
+      "sql": "SELECT count(*) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "pedidos_total",
+      "question": "Quantos pedidos existem na base, em qualquer status?",
+      "sql": "SELECT count(*) FROM marts.fct_orders"
+    },
+    {
+      "id": "pedidos_por_status",
+      "question": "Quantos pedidos há em cada status?",
+      "sql": "SELECT order_status, count(*) FROM marts.fct_orders GROUP BY 1 ORDER BY 2 DESC"
+    },
+    {
+      "id": "pedidos_cancelados",
+      "question": "Quantos pedidos foram cancelados?",
+      "sql": "SELECT count(*) FROM marts.fct_orders WHERE order_status = 'canceled'"
+    },
+    {
+      "id": "pedidos_mensais_2018",
+      "question": "Quantos pedidos com receita houve por mês em 2018?",
+      "sql": "SELECT month(o.purchase_date) AS mes, count(*) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND year(o.purchase_date) = 2018 GROUP BY 1 ORDER BY 1"
+    },
+    {
+      "id": "ticket_medio",
+      "question": "Qual é o ticket médio da loja?",
+      "sql": "SELECT sum(o.order_value) / count(*) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "ticket_medio_2017",
+      "question": "Qual foi o ticket médio em 2017?",
+      "sql": "SELECT sum(o.order_value) / count(*) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND year(o.purchase_date) = 2017"
+    },
+    {
+      "id": "estado_maior_ticket",
+      "question": "Qual estado tem o maior ticket médio?",
+      "sql": "SELECT c.customer_state FROM marts.fct_orders o JOIN marts.dim_customer c USING (customer_id) WHERE o.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY sum(o.order_value) / count(*) DESC LIMIT 1"
+    },
+    {
+      "id": "receita_por_estado_top5",
+      "question": "Quais os 5 estados com maior receita?",
+      "sql": "SELECT c.customer_state, sum(o.order_value) AS receita FROM marts.fct_orders o JOIN marts.dim_customer c USING (customer_id) WHERE o.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY 2 DESC LIMIT 5"
+    },
+    {
+      "id": "receita_sp",
+      "question": "Qual a receita de clientes de SP?",
+      "sql": "SELECT sum(o.order_value) FROM marts.fct_orders o JOIN marts.dim_customer c USING (customer_id) WHERE o.order_status NOT IN ('canceled', 'unavailable') AND c.customer_state = 'SP'"
+    },
+    {
+      "id": "pedidos_por_estado_top3",
+      "question": "Quais os 3 estados com mais pedidos com receita?",
+      "sql": "SELECT c.customer_state, count(*) FROM marts.fct_orders o JOIN marts.dim_customer c USING (customer_id) WHERE o.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY 2 DESC LIMIT 3"
+    },
+    {
+      "id": "cidade_mais_pedidos",
+      "question": "Qual cidade tem mais pedidos com receita?",
+      "sql": "SELECT c.customer_city FROM marts.fct_orders o JOIN marts.dim_customer c USING (customer_id) WHERE o.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY count(*) DESC LIMIT 1"
+    },
+    {
+      "id": "clientes_unicos",
+      "question": "Quantos clientes únicos compraram na loja?",
+      "sql": "SELECT count(DISTINCT c.customer_unique_id) FROM marts.fct_orders o JOIN marts.dim_customer c USING (customer_id) WHERE o.order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "top5_categorias",
+      "question": "Quais as 5 categorias que mais faturaram?",
+      "sql": "SELECT p.category_name_pt, sum(i.price + i.freight_value) AS receita FROM marts.fct_order_items i JOIN marts.dim_product p USING (product_id) WHERE i.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY 2 DESC LIMIT 5"
+    },
+    {
+      "id": "categoria_mais_itens",
+      "question": "Qual categoria vendeu mais itens?",
+      "sql": "SELECT p.category_name_pt FROM marts.fct_order_items i JOIN marts.dim_product p USING (product_id) WHERE i.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY count(*) DESC LIMIT 1"
+    },
+    {
+      "id": "receita_informatica",
+      "question": "Quanto faturou a categoria informatica_acessorios?",
+      "sql": "SELECT sum(i.price + i.freight_value) FROM marts.fct_order_items i JOIN marts.dim_product p USING (product_id) WHERE i.order_status NOT IN ('canceled', 'unavailable') AND p.category_name_pt = 'informatica_acessorios'"
+    },
+    {
+      "id": "num_categorias",
+      "question": "Quantas categorias de produto existem?",
+      "sql": "SELECT count(DISTINCT category_name_pt) FROM marts.dim_product"
+    },
+    {
+      "id": "frete_medio_item",
+      "question": "Qual o valor médio do frete por item vendido?",
+      "sql": "SELECT avg(i.freight_value) FROM marts.fct_order_items i WHERE i.order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "preco_medio_item",
+      "question": "Qual o preço médio de um item vendido?",
+      "sql": "SELECT avg(i.price) FROM marts.fct_order_items i WHERE i.order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "itens_vendidos",
+      "question": "Quantos itens foram vendidos no total?",
+      "sql": "SELECT count(*) FROM marts.fct_order_items i WHERE i.order_status NOT IN ('canceled', 'unavailable')"
+    },
+    {
+      "id": "vendedor_maior_receita",
+      "question": "Qual vendedor (seller_id) teve a maior receita em itens?",
+      "sql": "SELECT i.seller_id FROM marts.fct_order_items i WHERE i.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY sum(i.price + i.freight_value) DESC LIMIT 1"
+    },
+    {
+      "id": "vendedores_por_estado_top3",
+      "question": "Quais os 3 estados com mais vendedores?",
+      "sql": "SELECT seller_state, count(*) FROM marts.dim_seller GROUP BY 1 ORDER BY 2 DESC LIMIT 3"
+    },
+    {
+      "id": "taxa_atraso",
+      "question": "Qual é a taxa de atraso das entregas?",
+      "sql": "SELECT count(*) FILTER (WHERE is_late) / count(*) FROM marts.fct_orders WHERE delivered_to_customer_at IS NOT NULL"
+    },
+    {
+      "id": "atrasados_2018",
+      "question": "Quantos pedidos atrasaram em 2018?",
+      "sql": "SELECT count(*) FROM marts.fct_orders WHERE is_late AND year(purchase_date) = 2018"
+    },
+    {
+      "id": "taxa_atraso_mensal_2017",
+      "question": "Qual foi a taxa de atraso por mês em 2017?",
+      "sql": "SELECT month(purchase_date) AS mes, count(*) FILTER (WHERE is_late) / count(*) FROM marts.fct_orders WHERE delivered_to_customer_at IS NOT NULL AND year(purchase_date) = 2017 GROUP BY 1 ORDER BY 1"
+    },
+    {
+      "id": "estado_maior_atraso",
+      "question": "Qual estado tem a maior taxa de atraso?",
+      "sql": "SELECT c.customer_state FROM marts.fct_orders o JOIN marts.dim_customer c USING (customer_id) WHERE o.delivered_to_customer_at IS NOT NULL GROUP BY 1 ORDER BY count(*) FILTER (WHERE o.is_late) / count(*) DESC LIMIT 1"
+    },
+    {
+      "id": "prazo_medio_entrega",
+      "question": "Qual o prazo médio de entrega em dias?",
+      "sql": "SELECT avg(delivery_days) FROM marts.fct_orders WHERE delivered_to_customer_at IS NOT NULL"
+    },
+    {
+      "id": "nota_media",
+      "question": "Qual é a nota média das avaliações?",
+      "sql": "SELECT avg(review_score) FROM marts.fct_orders WHERE review_score IS NOT NULL"
+    },
+    {
+      "id": "nota_atrasados",
+      "question": "Qual a nota média dos pedidos entregues com atraso?",
+      "sql": "SELECT avg(review_score) FROM marts.fct_orders WHERE is_late AND review_score IS NOT NULL"
+    },
+    {
+      "id": "nota_por_score",
+      "question": "Quantos pedidos receberam cada nota de avaliação?",
+      "sql": "SELECT review_score, count(*) FROM marts.fct_orders WHERE review_score IS NOT NULL GROUP BY 1 ORDER BY 1"
+    },
+    {
+      "id": "pedidos_nota_1",
+      "question": "Quantos pedidos tiveram nota 1?",
+      "sql": "SELECT count(*) FROM marts.fct_orders WHERE review_score = 1"
+    },
+    {
+      "id": "receita_fim_de_semana",
+      "question": "Qual a receita de pedidos feitos no fim de semana?",
+      "sql": "SELECT sum(o.order_value) FROM marts.fct_orders o JOIN marts.dim_date d ON d.date_day = o.purchase_date WHERE o.order_status NOT IN ('canceled', 'unavailable') AND d.iso_day_of_week IN (6, 7)"
+    }
+  ]
+}
