@@ -17,3 +17,4 @@ Formato: [0000-template.md](0000-template.md). Cada ADR nasce de uma issue `type
 | [0011](0011-definicao-dos-kpis.md) | KPIs do dashboard: regra da receita para tudo; a nota inclui cancelados | Aceito |
 | [0012](0012-merge-autonomo-com-revisor.md) | Merge pelo agente com CI verde, revisor independente e gatilhos de exceção | Aceito |
 | [0013](0013-llm-na-demo-publica.md) | Demo pública: LLM híbrido (offline + chave com limite por sessão) | Aceito |
+| [0014](0014-chat-conversacional.md) | Chat conversacional: ferramentas de KPI, SQL livre como reserva, cálculo auditável e recolhido | Aceito |
