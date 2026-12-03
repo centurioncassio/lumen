@@ -1,33 +1,99 @@
-"""Silent guide take of the demo video, following docs/video/roteiro.md.
+"""Silent screen take of the demo video, timed by docs/video/narracao.json.
 
 Start the app first (hybrid mode, so the example questions replay recordings):
     LUMEN_LLM_PROVIDER=hybrid uv run streamlit run streamlit_app.py
 Then: uv run --with playwright python docs/video/take_guia.py [app_url] [output_dir]
-Writes a .webm screen recording (1280x720) to output_dir (default: dist/video).
-Covers 0:00-2:05; the README/GitHub part (2:05-2:40) is recorded by hand (private repo).
+Writes a .webm screen recording (1280x720) to output_dir (default: dist/video), ending
+on a results card. Each segment holds until its "end" mark in narracao.json.
 Needs Google Chrome installed; Playwright drives it.
 """
 
+import json
 import sys
 import time
 from pathlib import Path
 
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Locator, Page, sync_playwright
 
 APP_URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8501"
 OUT_DIR = Path(sys.argv[2] if len(sys.argv) > 2 else "dist/video")
 SIZE = {"width": 1280, "height": 720}
+SEGMENTS = json.loads((Path(__file__).parent / "narracao.json").read_text(encoding="utf-8"))
+END = {s["id"]: float(s["end"]) for s in SEGMENTS["segments"]}
+
+# Playwright videos do not show the pointer: draw one, with a ring on each click.
+CURSOR_JS = """
+window.addEventListener('DOMContentLoaded', () => {
+  const dot = document.createElement('div');
+  dot.style.cssText = 'position:fixed;z-index:2147483647;pointer-events:none;width:18px;'
+    + 'height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(255,255,255,.85);'
+    + 'box-shadow:0 0 0 2px rgba(56,189,248,.9),0 2px 8px rgba(0,0,0,.5);left:-40px;top:-40px;'
+    + 'transition:transform .12s';
+  document.body.appendChild(dot);
+  document.addEventListener('mousemove', e => {
+    dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px';
+  }, true);
+  document.addEventListener('mousedown', () => { dot.style.transform = 'scale(.7)'; }, true);
+  document.addEventListener('mouseup', () => { dot.style.transform = ''; }, true);
+});
+"""
+
+END_CARD = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;
+background:radial-gradient(900px 500px at 10% -10%,rgba(56,189,248,.18),transparent 60%),#070b14;
+color:#e6edf7;font-family:'Segoe UI',system-ui,sans-serif}
+.card{text-align:center}.brand{font-size:44px;font-weight:800;letter-spacing:.12em}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;background:#38bdf8;
+margin-right:14px;vertical-align:middle;box-shadow:0 0 18px #38bdf8}
+.sub{color:#8b9bb4;font-size:20px;margin:6px 0 40px}
+.stats{display:flex;gap:28px;justify-content:center;margin-bottom:40px}
+.stat{background:#0f1726;border:1px solid #1f2b40;border-radius:16px;padding:20px 30px;
+min-width:190px}
+.n{font-size:40px;font-weight:800;color:#38bdf8}.l{color:#8b9bb4;font-size:16px;margin-top:4px}
+.cta{font-size:22px;color:#e6edf7}
+</style></head><body><div class="card">
+<div class="brand"><span class="dot"></span>LUMEN</div>
+<div class="sub">Pergunte aos dados em português. Números auditáveis.</div>
+<div class="stats">
+<div class="stat"><div class="n">82%</div><div class="l">acerto do chat (eval v1)</div></div>
+<div class="stat"><div class="n">55%</div><div class="l">versão anterior</div></div>
+<div class="stat"><div class="n">13</div><div class="l">checks de qualidade</div></div>
+</div>
+<div class="cta">ADRs · CI · revisão em todo PR — link nos comentários</div>
+</div></body></html>"""
 
 
 def hold(page: Page, seconds: float) -> None:
-    page.wait_for_timeout(seconds * 1000)
+    page.wait_for_timeout(max(0.0, seconds) * 1000)
+
+
+def glide(page: Page, x: float, y: float) -> None:
+    page.mouse.move(x, y, steps=30)
+
+
+def smooth_scroll_to(page: Page, target: Locator, block: str = "center") -> None:
+    target.evaluate(f"e => e.scrollIntoView({{block: '{block}', behavior: 'smooth'}})")
+    hold(page, 0.9)
+
+
+def glide_click(page: Page, target: Locator) -> None:
+    in_view = (
+        "e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight }"
+    )
+    if not target.is_visible() or not target.evaluate(in_view):
+        smooth_scroll_to(page, target)
+    box = target.bounding_box()
+    if box is None:
+        raise RuntimeError("target is not visible")
+    glide(page, box["x"] + min(box["width"] / 2, 160), box["y"] + box["height"] / 2)
+    hold(page, 0.25)
+    page.mouse.down()
+    page.mouse.up()
 
 
 def ask(page: Page, question: str) -> None:
-    page.get_by_text(question).click()
+    glide_click(page, page.get_by_text(question))
     page.wait_for_selector(".st-key-lm-follow-ups", timeout=120_000)
-    page.mouse.move(640, 360)
-    page.mouse.wheel(0, -5000)
 
 
 def main() -> None:
@@ -37,36 +103,51 @@ def main() -> None:
         context = browser.new_context(
             viewport=SIZE, record_video_dir=OUT_DIR, record_video_size=SIZE
         )
+        context.add_init_script(CURSOR_JS)
         page = context.new_page()
-
-        page.goto(APP_URL)  # 0:00 problem, dashboard still
+        recording_start = time.monotonic()
+        page.goto(APP_URL)
         page.wait_for_selector(".lm-title", timeout=120_000)
+        hold(page, 1.5)  # fonts and charts settle; trimmed by the assembly script
         start = time.monotonic()
+        (OUT_DIR / "take_offset.txt").write_text(f"{start - recording_start:.3f}")
 
-        def until(mark_s: float) -> None:  # hold until the roteiro timestamp
-            hold(page, max(0.0, mark_s - (time.monotonic() - start)))
+        def until(segment: str) -> None:
+            hold(page, END[segment] - (time.monotonic() - start))
 
-        until(15)
-        for i, (x, y) in enumerate(((420, 170), (640, 170), (860, 170), (520, 400), (1000, 400))):
-            page.mouse.move(x, y, steps=25)  # 0:15 KPIs
-            until(15 + 6 * (i + 1))
+        glide(page, 640, 420)
+        until("gancho")
 
-        page.get_by_text("Qualidade", exact=True).click()  # 0:45 quality
+        points = ((420, 170), (640, 170), (860, 170), (520, 400), (1000, 400))
+        step = (END["dados"] - END["gancho"]) / len(points)
+        for i, (x, y) in enumerate(points):
+            glide(page, x, y)
+            hold(page, END["gancho"] + step * (i + 1) - (time.monotonic() - start))
+
+        glide_click(page, page.get_by_text("Qualidade", exact=True))
         page.wait_for_selector("text=Os dados são confiáveis?", timeout=60_000)
-        until(60)
+        glide(page, 760, 420)
+        until("qualidade")
 
-        page.get_by_text("Chat", exact=True).click()  # 1:00 assistant
+        glide_click(page, page.get_by_text("Chat", exact=True))
         page.wait_for_selector(".lm-hero-title", timeout=60_000)
-        hold(page, 3)
+        hold(page, 1.0)
         ask(page, "Qual foi a receita de cada mês em 2017?")
-        until(95)
-        page.get_by_text("Ver como calculei").first.click()  # 1:35 audit trail
-        until(110)
+        until("chat")
 
-        page.get_by_text("Nova conversa").click()  # 1:50 second question
+        audit = page.get_by_text("Ver como calculei").first
+        glide_click(page, audit)
+        hold(page, 0.6)
+        smooth_scroll_to(page, audit, block="start")  # show the query that was run
+        until("auditoria")
+
+        glide_click(page, page.get_by_text("Nova conversa"))
         page.wait_for_selector(".lm-hero-title", timeout=60_000)
         ask(page, "Qual estado tem o maior ticket médio?")
-        until(125)
+        until("ticket")
+
+        page.set_content(END_CARD)
+        until("fechamento")
 
         context.close()  # the video file is written on close
         browser.close()
