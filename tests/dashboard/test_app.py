@@ -1,6 +1,8 @@
 """The Streamlit pages render on the sample without errors."""
 
 import re
+import subprocess
+import sys
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -167,3 +169,21 @@ def test_delay_review_page_renders_inline_dissatisfaction_meter(app_env: Path) -
     html = _html(app)
     assert "lm-share-fill" in html
     assert "Queda:" in html
+
+
+def test_dashboard_app_imports_chat_and_llm_lazily() -> None:
+    check = (
+        "import sys, lumen.dashboard.app; "
+        "assert 'lumen.llm.factory' not in sys.modules; "
+        "assert 'lumen.chat.service' not in sys.modules"
+    )
+    completed = subprocess.run([sys.executable, "-c", check], check=False, capture_output=True)
+    assert completed.returncode == 0, completed.stderr.decode()
+
+
+def test_page_css_loads_fonts_via_link_not_blocking_import() -> None:
+    for theme in (DARK, LIGHT):
+        css = page_css(theme)
+        assert "@import" not in css
+        assert '<link rel="preconnect"' in css
+        assert '<link rel="stylesheet"' in css

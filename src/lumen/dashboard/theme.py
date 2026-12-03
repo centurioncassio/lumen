@@ -112,8 +112,10 @@ def page_css(theme: Theme) -> str:
     """CSS for the whole app: futuristic telemetry aesthetic with >= 13px legible typography."""
     t = theme
     return f"""
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{FONT_URL}">
 <style>
-@import url('{FONT_URL}');
 :root {{
   --bg: {t.background};
   --surface: {t.surface};
