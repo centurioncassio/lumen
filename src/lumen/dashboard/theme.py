@@ -101,8 +101,10 @@ LIGHT: Final = Theme(
 FONT_URL: Final = (
     "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
     "&family=JetBrains+Mono:wght@500;600"
-    "&family=Space+Grotesk:wght@500;600;700&display=swap"
+    "&family=Space+Grotesk:wght@500;600;700"
+    "&family=Orbitron:wght@600;800&display=swap"
 )
+BRAND_FONT: Final = "Orbitron, 'Space Grotesk', 'Segoe UI', system-ui, sans-serif"
 BODY_FONT: Final = "Inter, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif"
 DISPLAY_FONT: Final = "'Space Grotesk', Inter, 'Segoe UI', system-ui, sans-serif"
 MONO_FONT: Final = "'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace"
@@ -184,33 +186,65 @@ html, body, .stApp {{
 }}
 [data-testid="stSidebar"] * {{ color: var(--text); }}
 .lm-brand {{
-  padding: 0.4rem 0.25rem 1rem;
+  padding: 0 0.25rem 1.1rem;
   margin-bottom: 0.6rem;
   border-bottom: 1px solid var(--border);
 }}
 .lm-brand-name {{
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  font-family: {DISPLAY_FONT};
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--text);
+  gap: 0.7rem;
+  font-family: {BRAND_FONT};
+  font-size: 1.95rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1;
 }}
-.lm-brand-dot {{
-  width: 10px;
-  height: 10px;
+.lm-brand-word {{
+  background: linear-gradient(90deg, var(--text) 0%, var(--accent) 120%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 35%, transparent));
+}}
+/* Mark: a glowing hexagon ring with a light core ("lumen" is a unit of light). */
+.lm-brand-mark {{
+  position: relative;
+  width: 30px;
+  height: 34px;
+  flex: none;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  filter: drop-shadow(0 0 8px var(--accent));
+}}
+.lm-brand-mark::before {{
+  content: "";
+  position: absolute;
+  inset: 3px;
+  clip-path: inherit;
+  background: {t.sidebar};
+}}
+.lm-brand-core {{
+  position: absolute;
+  inset: 11px 9px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow: 0 0 12px var(--accent);
+  box-shadow: 0 0 10px var(--accent);
 }}
 .lm-brand-sub {{
-  margin-top: 0.25rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.7rem;
+  font-family: {BRAND_FONT};
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted) !important;
 }}
+.lm-brand-company {{ color: var(--text) !important; }}
+.lm-brand-sub span:last-child {{ color: var(--muted) !important; }}
 [data-testid="stSidebarNavLink"] {{
   border-radius: 12px;
   padding: 0.45rem 0.75rem !important;
@@ -713,8 +747,20 @@ h1, h2, h3 {{
   position: relative;
   min-height: 100%;
 }}
-[data-testid="stSidebarHeader"] {{ order: 0; }}
-[data-testid="stSidebarUserContent"] {{ order: 1; padding-bottom: 0 !important; }}
+/* The header only holds the collapse button: float it so the brand starts at the top. */
+[data-testid="stSidebarHeader"] {{
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  padding: 0.75rem 0.5rem 0 0 !important;
+  height: auto !important;
+}}
+[data-testid="stSidebarUserContent"] {{
+  order: 1;
+  padding-top: 1.6rem !important;
+  padding-bottom: 0 !important;
+}}
 [data-testid="stSidebarNav"] {{ order: 2; }}
 .st-key-lm-theme-toggle {{
   position: absolute;
