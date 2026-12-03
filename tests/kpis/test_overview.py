@@ -80,6 +80,7 @@ def test_summary_matches_independent_computation(
     assert actual.orders == len(revenue_orders)
     assert actual.average_ticket == (revenue / len(revenue_orders)).quantize(Decimal("0.01"))
     assert actual.delivered == len(delivered)
+    assert actual.late == len(late)
     assert actual.late_rate == pytest.approx(len(late) / len(delivered))
     assert actual.reviewed == len(scores)
     assert actual.average_review == pytest.approx(sum(scores) / len(scores))
