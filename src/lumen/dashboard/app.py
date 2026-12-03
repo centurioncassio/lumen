@@ -525,9 +525,11 @@ def chat_page() -> None:
             def show_wait(seconds: float) -> None:
                 waiting.info(_wait_message(seconds))
 
-            with notify_waits(show_wait):
-                reply = assistant.respond(history, question)
-            waiting.empty()
+            try:
+                with notify_waits(show_wait):
+                    reply = assistant.respond(history, question)
+            finally:
+                waiting.empty()
             _show_reply(reply.text, reply.runs)
         log += [("user", question, []), ("assistant", reply.text, reply.runs)]
         st.session_state["chat_history"] = _trim_history(reply.history)
