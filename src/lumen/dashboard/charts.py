@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import altair as alt
 
-from lumen.dashboard.theme import Theme, altair_config
+from lumen.dashboard.theme import MIN_FONT_PX, Theme, altair_config
 
 MONTHS_PT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 
@@ -26,6 +26,16 @@ _MONTH_AXIS = (
 def brl(value: Decimal | float) -> str:
     """R$ with pt-BR separators: R$ 15.735.527,03."""
     return "R$ " + f"{value:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def brl_compact(value: Decimal | float) -> str:
+    """Compact pt-BR currency label for direct bar annotations: R$ 1,2 mi / R$ 850 mil."""
+    amount = float(value)
+    if abs(amount) >= 1_000_000:
+        return f"R$ {amount / 1_000_000:.1f}".replace(".", ",") + " mi"
+    if abs(amount) >= 1_000:
+        return f"R$ {amount / 1_000:.0f} mil"
+    return f"R$ {amount:.0f}"
 
 
 def integer(value: int) -> str:
@@ -60,15 +70,23 @@ def _finish(chart: alt.Chart | alt.LayerChart, theme: Theme) -> alt.Chart | alt.
 def monthly_bars(
     months: Sequence[date], values: Sequence[float], tooltips: Sequence[str], theme: Theme
 ) -> alt.Chart | alt.LayerChart:
+    peak = max(values, default=0.0)
     data = {
         "values": [
-            {"month": m.isoformat(), "value": v, "label": month_label(m), "tip": tip}
+            {
+                "month": m.isoformat(),
+                "value": v,
+                "label": month_label(m),
+                "tip": tip,
+                "color": theme.series_highlight if v == peak and peak > 0 else theme.series,
+                "opacity": 1.0 if v == peak and peak > 0 else 0.84,
+            }
             for m, v, tip in zip(months, values, tooltips, strict=True)
         ]
     }
-    chart = (
+    bars = (
         alt.Chart(data)
-        .mark_bar(color=theme.series, cornerRadiusEnd=4, width={"band": 0.62})
+        .mark_bar(cornerRadiusEnd=5, width={"band": 0.64})
         .encode(
             x=alt.X(
                 "month:T",
@@ -81,18 +99,38 @@ def monthly_bars(
                 ),
             ),
             y=alt.Y("value:Q", title=None, axis=alt.Axis(labelExpr=_CURRENCY_AXIS)),
+            color=alt.Color("color:N", scale=None, legend=None),
+            opacity=alt.Opacity("opacity:Q", scale=None, legend=None),
             tooltip=[alt.Tooltip("label:N", title="Mês"), alt.Tooltip("tip:N", title="Receita")],
         )
     )
-    return _finish(chart, theme)
+    layers: list[alt.Chart] = [bars]
+    if len(values) >= 2:
+        mean_val = sum(values) / len(values)
+        mean_data = {"values": [{"mean": mean_val, "tip": f"Média mensal: {brl(mean_val)}"}]}
+        layers.append(
+            alt.Chart(mean_data)
+            .mark_rule(color=theme.accent_secondary, strokeDash=[5, 4], strokeWidth=1.8)
+            .encode(y="mean:Q", tooltip=[alt.Tooltip("tip:N", title="Referência")])
+        )
+    if len(layers) > 1:
+        return _finish(alt.LayerChart(layer=layers), theme)
+    return _finish(bars, theme)
 
 
 def monthly_line(
     months: Sequence[date], values: Sequence[int], theme: Theme
 ) -> alt.Chart | alt.LayerChart:
+    peak = max(values, default=0)
     data = {
         "values": [
-            {"month": m.isoformat(), "value": v, "label": month_label(m), "tip": integer(v)}
+            {
+                "month": m.isoformat(),
+                "value": v,
+                "label": month_label(m),
+                "tip": integer(v),
+                "is_peak": v == peak and peak > 0,
+            }
             for m, v in zip(months, values, strict=True)
         ]
     }
@@ -125,11 +163,28 @@ def monthly_line(
             "y2": 1,
         },
     )
-    line = base.mark_line(color=theme.series, strokeWidth=2, interpolate="monotone")
-    hover = base.mark_point(size=90, opacity=0, filled=True, color=theme.series).encode(
-        tooltip=[alt.Tooltip("label:N", title="Mês"), alt.Tooltip("tip:N", title="Pedidos")]
+    line = base.mark_line(color=theme.series, strokeWidth=2.5, interpolate="monotone")
+    points = base.mark_point(
+        filled=True,
+        color=theme.series,
+        stroke=theme.background,
+        strokeWidth=1.2,
+    ).encode(
+        size=alt.condition("datum.is_peak", alt.value(95), alt.value(34)),
+        tooltip=[alt.Tooltip("label:N", title="Mês"), alt.Tooltip("tip:N", title="Pedidos")],
     )
-    return _finish(alt.LayerChart(layer=[area, line, hover]), theme)
+    layers: list[alt.Chart] = [area, line, points]
+    if len(values) >= 2:
+        mean_val = sum(values) / len(values)
+        mean_data = {
+            "values": [{"mean": mean_val, "tip": f"Média mensal: {integer(round(mean_val))}"}]
+        }
+        layers.append(
+            alt.Chart(mean_data)
+            .mark_rule(color=theme.accent_secondary, strokeDash=[5, 4], strokeWidth=1.8)
+            .encode(y="mean:Q", tooltip=[alt.Tooltip("tip:N", title="Referência")])
+        )
+    return _finish(alt.LayerChart(layer=layers), theme)
 
 
 def ranked_bars(
@@ -142,58 +197,118 @@ def ranked_bars(
     value_title: str = "Receita",
     axis_expr: str = _CURRENCY_AXIS,
     domain: tuple[float, float] | None = None,
-    band_width: float = 0.62,
+    band_width: float = 0.64,
     value_labels: bool = False,
+    direct_labels: Sequence[str] | None = None,
     intervals: Sequence[tuple[float, float]] | None = None,
+    bar_colors: Sequence[str] | None = None,
+    highlight_first: bool = False,
+    reference_line: float | None = None,
 ) -> alt.Chart | alt.LayerChart:
+    labels_text = direct_labels if direct_labels is not None else tooltips
+    colors = (
+        list(bar_colors)
+        if bar_colors is not None
+        else [
+            theme.series_highlight if (highlight_first and i == 0) else theme.series
+            for i in range(len(names))
+        ]
+    )
+    opacities = [
+        1.0 if (bar_colors is not None or not highlight_first or i == 0) else 0.84
+        for i in range(len(names))
+    ]
     data = {
         "values": [
-            {"name": n, "value": v, "tip": tip, "low": low, "high": high}
-            for n, v, tip, (low, high) in zip(
-                names, values, tooltips, intervals or [(v, v) for v in values], strict=True
+            {
+                "name": n,
+                "value": v,
+                "tip": tip,
+                "label": lbl,
+                "low": low,
+                "high": high,
+                "color": col,
+                "opacity": op,
+            }
+            for n, v, tip, lbl, (low, high), col, op in zip(
+                names,
+                values,
+                tooltips,
+                labels_text,
+                intervals or [(v, v) for v in values],
+                colors,
+                opacities,
+                strict=True,
             )
         ]
     }
     order = list(names)
-    category = alt.Axis(labelLimit=150, ticks=False)
+    category = alt.Axis(labelLimit=210, ticks=False)
     measure = alt.Axis(labelExpr=axis_expr, grid=True)
-    scale = alt.Scale(domain=list(domain)) if domain else alt.Scale()
+    if domain:
+        scale = alt.Scale(domain=list(domain))
+    elif horizontal and value_labels:
+        max_val = max(values, default=0.0)
+        scale = alt.Scale(domain=[0, max_val * 1.24]) if max_val > 0 else alt.Scale()
+    else:
+        scale = alt.Scale()
+
     if horizontal:
         x = alt.X("value:Q", title=None, axis=measure, scale=scale)
         y = alt.Y("name:N", sort=order, title=None, axis=category)
     else:
-        x = alt.X("name:N", sort=order, title=None, axis=alt.Axis(labelAngle=0, ticks=False))
+        x = alt.X(
+            "name:N",
+            sort=order,
+            title=None,
+            axis=alt.Axis(
+                labelAngle=-45 if len(names) > 12 else 0,
+                ticks=False,
+                labelOverlap="greedy" if len(names) > 12 else False,
+            ),
+        )
         y = alt.Y("value:Q", title=None, axis=measure, scale=scale)
+
     band = {"band": band_width}
     bars = (
-        alt.Chart(data).mark_bar(color=theme.series, cornerRadiusEnd=4, height=band)
+        alt.Chart(data).mark_bar(cornerRadiusEnd=5, height=band)
         if horizontal
-        else alt.Chart(data).mark_bar(color=theme.series, cornerRadiusEnd=4, width=band)
+        else alt.Chart(data).mark_bar(cornerRadiusEnd=5, width=band)
     )
     chart = bars.encode(
         x=x,
         y=y,
+        color=alt.Color("color:N", scale=None, legend=None),
+        opacity=alt.Opacity("opacity:Q", scale=None, legend=None),
         tooltip=[alt.Tooltip("name:N", title=""), alt.Tooltip("tip:N", title=value_title)],
     )
     layers: list[alt.Chart] = [chart]
+    if reference_line is not None and not horizontal:
+        ref_data = {"values": [{"ref": reference_line}]}
+        layers.append(
+            alt.Chart(ref_data)
+            .mark_rule(color=theme.text_muted, strokeDash=[5, 4], strokeWidth=1.5)
+            .encode(y=alt.Y("ref:Q", scale=scale))
+        )
     if intervals is not None and not horizontal:
         layers.append(
             alt.Chart(data)
-            .mark_rule(color=theme.text_muted, strokeWidth=1.5)
+            .mark_rule(color=theme.text, strokeWidth=2)
             .encode(x=x, y="low:Q", y2="high:Q")
         )
     if value_labels:
+        anchor_y = alt.Y("high:Q", scale=scale) if (intervals and not horizontal) else y
         labels = (
             alt.Chart(data)
             .mark_text(
                 dx=8 if horizontal else 0,
-                dy=0 if horizontal else -14,
+                dy=0 if horizontal else -12,
                 align="left" if horizontal else "center",
                 color=theme.text,
-                fontSize=12,
-                fontWeight=600,
+                fontSize=MIN_FONT_PX if horizontal else MIN_FONT_PX + 1,
+                fontWeight=700,
             )
-            .encode(x=x, y=y, text="tip:N")
+            .encode(x=x, y=anchor_y, text="label:N")
         )
         layers.append(labels)
     if len(layers) > 1:

@@ -1,10 +1,13 @@
-"""Visual theme: dark (default) and light palettes, page CSS and the Altair chart config.
+"""Visual theme: futuristic dark (default) and light palettes, CSS and Altair config.
 
-Series colors come from a CVD-validated reference palette (blue slot), stepped per mode.
+Prioritizes maximum data readability: high-contrast typography, a 13px minimum font floor
+across UI and charts, and semantic status/accent cues.
 """
 
 from dataclasses import dataclass
 from typing import Any, Final
+
+MIN_FONT_PX: Final = 13
 
 
 @dataclass(frozen=True)
@@ -13,277 +16,665 @@ class Theme:
     background: str
     glow_a: str
     glow_b: str
+    grid_bg: str
     surface: str
+    surface_elevated: str
     surface_border: str
+    surface_border_strong: str
     sidebar: str
     text: str
+    text_secondary: str
     text_muted: str
     grid: str
     accent: str
+    accent_secondary: str
     series: str
+    series_highlight: str
     series_soft: str
     shadow: str
     status_good: str
+    status_good_bg: str
     status_warn: str
+    status_warn_bg: str
     status_bad: str
+    status_bad_bg: str
 
-
-# Status colors are fixed across themes; each pill also carries its text label.
-STATUS_GOOD: Final = "#0aac23"
-STATUS_WARN: Final = "#fbb315"
-STATUS_BAD: Final = "#dc3c3d"
 
 DARK: Final = Theme(
     name="dark",
-    background="#07090e",
-    glow_a="rgba(51, 140, 237, 0.16)",
-    glow_b="rgba(152, 135, 239, 0.12)",
-    surface="rgba(255, 255, 255, 0.035)",
-    surface_border="rgba(255, 255, 255, 0.08)",
-    sidebar="rgba(10, 13, 20, 0.92)",
-    text="#eef1f6",
-    text_muted="#8b93a3",
-    grid="rgba(255, 255, 255, 0.06)",
-    accent="#5fb4ff",
-    series="#338ced",
-    series_soft="rgba(51, 140, 237, 0.18)",
-    shadow="0 0 0 1px rgba(255,255,255,0.02), 0 12px 40px rgba(0, 0, 0, 0.45)",
-    status_good=STATUS_GOOD,
-    status_warn=STATUS_WARN,
-    status_bad=STATUS_BAD,
+    background="#050811",
+    glow_a="rgba(56, 189, 248, 0.16)",
+    glow_b="rgba(129, 140, 248, 0.14)",
+    grid_bg="rgba(148, 163, 184, 0.035)",
+    surface="rgba(13, 20, 36, 0.80)",
+    surface_elevated="rgba(20, 31, 54, 0.90)",
+    surface_border="rgba(148, 163, 184, 0.16)",
+    surface_border_strong="rgba(56, 189, 248, 0.38)",
+    sidebar="rgba(8, 12, 24, 0.95)",
+    text="#f1f5f9",
+    text_secondary="#cbd5e1",
+    text_muted="#9fb0c9",
+    grid="rgba(148, 163, 184, 0.12)",
+    accent="#38bdf8",
+    accent_secondary="#818cf8",
+    series="#38bdf8",
+    series_highlight="#7dd3fc",
+    series_soft="rgba(56, 189, 248, 0.20)",
+    shadow="0 1px 0 0 rgba(255, 255, 255, 0.05) inset, 0 14px 36px rgba(0, 0, 0, 0.50)",
+    status_good="#22c55e",
+    status_good_bg="rgba(34, 197, 94, 0.14)",
+    status_warn="#f59e0b",
+    status_warn_bg="rgba(245, 158, 11, 0.14)",
+    status_bad="#f43f5e",
+    status_bad_bg="rgba(244, 63, 94, 0.15)",
 )
 
 LIGHT: Final = Theme(
     name="light",
-    background="#f4f6fa",
-    glow_a="rgba(37, 125, 224, 0.10)",
-    glow_b="rgba(106, 76, 226, 0.07)",
-    surface="rgba(255, 255, 255, 0.82)",
-    surface_border="rgba(15, 23, 42, 0.08)",
-    sidebar="rgba(255, 255, 255, 0.9)",
-    text="#121722",
-    text_muted="#5f6878",
-    grid="rgba(15, 23, 42, 0.07)",
-    accent="#1b64be",
-    series="#257de0",
-    series_soft="rgba(37, 125, 224, 0.14)",
-    shadow="0 1px 2px rgba(15,23,42,0.04), 0 10px 30px rgba(15, 23, 42, 0.06)",
-    status_good=STATUS_GOOD,
-    status_warn=STATUS_WARN,
-    status_bad=STATUS_BAD,
+    background="#eef3f9",
+    glow_a="rgba(14, 165, 233, 0.12)",
+    glow_b="rgba(99, 102, 241, 0.09)",
+    grid_bg="rgba(15, 23, 42, 0.03)",
+    surface="rgba(255, 255, 255, 0.88)",
+    surface_elevated="rgba(255, 255, 255, 0.98)",
+    surface_border="rgba(15, 23, 42, 0.10)",
+    surface_border_strong="rgba(2, 132, 199, 0.42)",
+    sidebar="rgba(248, 250, 253, 0.96)",
+    text="#0f172a",
+    text_secondary="#334155",
+    text_muted="#475569",
+    grid="rgba(15, 23, 42, 0.09)",
+    accent="#0284c7",
+    accent_secondary="#4f46e5",
+    series="#0284c7",
+    series_highlight="#0369a1",
+    series_soft="rgba(2, 132, 199, 0.15)",
+    shadow="0 1px 0 0 rgba(255, 255, 255, 0.85) inset, 0 10px 28px rgba(15, 23, 42, 0.08)",
+    status_good="#15803d",
+    status_good_bg="rgba(21, 128, 61, 0.12)",
+    status_warn="#b45309",
+    status_warn_bg="rgba(180, 83, 9, 0.12)",
+    status_bad="#be123c",
+    status_bad_bg="rgba(190, 18, 60, 0.12)",
 )
 
 FONT_URL: Final = (
-    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600"
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
+    "&family=JetBrains+Mono:wght@500;600"
     "&family=Space+Grotesk:wght@500;600;700&display=swap"
 )
 BODY_FONT: Final = "Inter, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif"
 DISPLAY_FONT: Final = "'Space Grotesk', Inter, 'Segoe UI', system-ui, sans-serif"
+MONO_FONT: Final = "'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace"
 
 
 def page_css(theme: Theme) -> str:
-    """CSS for the whole app. Pages fit the viewport: no page scroll on desktop sizes."""
+    """CSS for the whole app: futuristic telemetry aesthetic with >= 13px legible typography."""
     t = theme
     return f"""
 <style>
 @import url('{FONT_URL}');
 :root {{
-  --bg: {t.background}; --surface: {t.surface}; --border: {t.surface_border};
-  --text: {t.text}; --muted: {t.text_muted}; --accent: {t.accent}; --shadow: {t.shadow};
+  --bg: {t.background};
+  --surface: {t.surface};
+  --surface-elevated: {t.surface_elevated};
+  --border: {t.surface_border};
+  --border-strong: {t.surface_border_strong};
+  --text: {t.text};
+  --text-secondary: {t.text_secondary};
+  --muted: {t.text_muted};
+  --accent: {t.accent};
+  --accent-2: {t.accent_secondary};
   --series: {t.series};
+  --series-soft: {t.series_soft};
+  --shadow: {t.shadow};
+  --good: {t.status_good};
+  --good-bg: {t.status_good_bg};
+  --warn: {t.status_warn};
+  --warn-bg: {t.status_warn_bg};
+  --bad: {t.status_bad};
+  --bad-bg: {t.status_bad_bg};
 }}
-html, body, .stApp {{ color-scheme: {t.name}; }}
+html, body, .stApp {{
+  color-scheme: {t.name};
+  font-size: 16px;
+}}
 .stApp {{
   background:
-    radial-gradient(1200px 600px at 8% -10%, {t.glow_a}, transparent 60%),
-    radial-gradient(900px 500px at 105% 110%, {t.glow_b}, transparent 60%),
+    radial-gradient(1100px 560px at 6% -8%, {t.glow_a}, transparent 60%),
+    radial-gradient(920px 520px at 104% 108%, {t.glow_b}, transparent 60%),
+    linear-gradient(to right, {t.grid_bg} 1px, transparent 1px),
+    linear-gradient(to bottom, {t.grid_bg} 1px, transparent 1px),
     var(--bg) !important;
-  color: var(--text); font-family: {BODY_FONT};
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px, 100% 100% !important;
+  color: var(--text);
+  font-family: {BODY_FONT};
 }}
 [data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"],
 [data-testid="stStatusWidget"] {{ display: none !important; }}
-[data-testid="stMain"] {{ overflow: hidden; }}
-[data-testid="stMainBlockContainer"] {{
-  max-width: 100% !important; height: 100vh; padding: 1.6rem 2.2rem 1.4rem !important;
+
+[data-testid="stMain"] {{
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }}
-[data-testid="stMainBlockContainer"] > div {{ height: 100%; }}
+[data-testid="stMainBlockContainer"] {{
+  max-width: 100% !important;
+  min-height: 100vh;
+  padding: 1.35rem 2.1rem 1.4rem !important;
+}}
+
+/* Sidebar */
 [data-testid="stSidebar"] {{
-  background: {t.sidebar} !important; border-right: 1px solid var(--border);
-  backdrop-filter: blur(18px);
+  background: {t.sidebar} !important;
+  border-right: 1px solid var(--border);
+  backdrop-filter: blur(20px);
 }}
 [data-testid="stSidebar"] * {{ color: var(--text); }}
-[data-testid="stSidebarNavLink"] {{ border-radius: 10px; }}
-[data-testid="stSidebarNavLink"] span {{ color: var(--muted) !important; font-weight: 500; }}
+.lm-brand {{
+  padding: 0.4rem 0.25rem 1rem;
+  margin-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border);
+}}
+.lm-brand-name {{
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: {DISPLAY_FONT};
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text);
+}}
+.lm-brand-dot {{
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 12px var(--accent);
+}}
+.lm-brand-sub {{
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 500;
+}}
+[data-testid="stSidebarNavLink"] {{
+  border-radius: 12px;
+  padding: 0.45rem 0.75rem !important;
+  margin-bottom: 0.2rem;
+  border: 1px solid transparent;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}}
+[data-testid="stSidebarNavLink"]:hover {{
+  background: var(--surface) !important;
+  border-color: var(--border);
+}}
+[data-testid="stSidebarNavLink"] span {{
+  color: var(--text-secondary) !important;
+  font-weight: 500;
+  font-size: 0.95rem !important;
+}}
 [data-testid="stSidebarNavLink"][aria-current="page"] {{
-  background: {t.series_soft} !important;
+  background: var(--series-soft) !important;
+  border-color: var(--border-strong);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.10);
 }}
-[data-testid="stSidebarNavLink"][aria-current="page"] span {{ color: var(--text) !important; }}
-[data-testid="stSidebar"] [data-testid="stDateInput"] * {{
-  background-color: transparent !important; color: var(--text) !important;
-  -webkit-text-fill-color: var(--text);
-}}
-[data-testid="stSidebar"] [data-testid="stDateInput"] > div:has(input) {{
-  background: var(--surface) !important; border: 1px solid var(--border) !important;
-  border-radius: 10px;
-}}
-[data-testid="stWidgetLabel"] p {{
-  color: var(--muted) !important; font-size: 0.72rem !important; letter-spacing: 0.08em;
-  text-transform: uppercase;
-}}
-h1, h2, h3 {{
-  font-family: {DISPLAY_FONT}; color: var(--text) !important; letter-spacing: -0.02em;
-}}
-
-.lm-header {{
-  display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0.2rem;
-}}
-.lm-eyebrow {{
-  color: var(--accent); font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase;
+[data-testid="stSidebarNavLink"][aria-current="page"] span {{
+  color: var(--text) !important;
   font-weight: 600;
 }}
-.lm-title {{
-  font-family: {DISPLAY_FONT}; font-weight: 600; color: var(--text);
-  font-size: clamp(1.3rem, 2.1vw, 2rem); letter-spacing: -0.03em; line-height: 1.15;
+[data-testid="stSidebar"] [data-testid="stDateInput"] * {{
+  background-color: transparent !important;
+  color: var(--text) !important;
+  -webkit-text-fill-color: var(--text);
+  font-size: 0.92rem !important;
 }}
-.lm-note {{ color: var(--muted); font-size: 0.74rem; max-width: 46ch; text-align: right; }}
+[data-testid="stSidebar"] [data-testid="stDateInput"] > div:has(input) {{
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px;
+}}
+[data-testid="stWidgetLabel"] p {{
+  color: var(--text-secondary) !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+}}
+[data-testid="stCheckbox"] label span,
+[data-testid="stToggle"] label span {{
+  font-size: 0.92rem !important;
+  color: var(--text) !important;
+}}
 
-.lm-kpis {{ display: grid; grid-template-columns: repeat(var(--cols, 5), 1fr); gap: 0.9rem; }}
+h1, h2, h3 {{
+  font-family: {DISPLAY_FONT};
+  color: var(--text) !important;
+  letter-spacing: -0.02em;
+}}
+
+/* Page header */
+.lm-header {{
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.5rem;
+  margin-bottom: 0.35rem;
+  flex-wrap: wrap;
+}}
+.lm-eyebrow {{
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 700;
+}}
+.lm-title {{
+  font-family: {DISPLAY_FONT};
+  font-weight: 700;
+  color: var(--text);
+  font-size: clamp(1.55rem, 2.2vw, 2.15rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin-top: 0.15rem;
+}}
+.lm-header-right {{
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}}
+.lm-period-badge {{
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}}
+.lm-period-dot {{
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}}
+.lm-note {{
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  max-width: 54ch;
+  text-align: right;
+  line-height: 1.4;
+}}
+
+/* KPI strip */
+.lm-kpis {{
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+  gap: 0.95rem;
+}}
 .lm-card {{
-  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
-  box-shadow: var(--shadow); backdrop-filter: blur(14px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+  transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
 }}
 .lm-kpi {{
-  padding: clamp(0.6rem, 1.4vh, 1rem) 1.1rem; position: relative; overflow: hidden;
+  padding: 0.95rem 1.15rem;
+  position: relative;
+  overflow: hidden;
   container-type: inline-size;
+  --kpi-accent: var(--accent);
+}}
+.lm-kpi:hover {{
+  border-color: var(--border-strong);
+  background: var(--surface-elevated);
+  transform: translateY(-1px);
 }}
 .lm-kpi::before {{
-  content: ""; position: absolute; inset: 0 auto auto 0; height: 2px; width: 100%;
-  background: linear-gradient(90deg, {t.series}, transparent 70%); opacity: 0.85;
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--kpi-accent), transparent 82%);
+  opacity: 0.95;
 }}
+.lm-kpi-good {{ --kpi-accent: var(--good); }}
+.lm-kpi-warn {{ --kpi-accent: var(--warn); }}
+.lm-kpi-bad {{ --kpi-accent: var(--bad); }}
+.lm-kpi-secondary {{ --kpi-accent: var(--accent-2); }}
+
 .lm-kpi-label {{
-  color: var(--muted); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }}
 .lm-kpi-value {{
-  font-family: {DISPLAY_FONT}; font-weight: 600; color: var(--text);
-  font-size: clamp(1rem, 10.5cqi, 1.9rem); letter-spacing: -0.02em; margin-top: 0.25rem;
+  font-family: {DISPLAY_FONT};
+  font-weight: 700;
+  color: var(--text);
+  font-size: clamp(1.05rem, 10.2cqi, 2.1rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  margin-top: 0.3rem;
   white-space: nowrap;
 }}
-.lm-kpi-hint {{ color: var(--muted); font-size: 0.7rem; margin-top: 0.1rem; }}
-
-.lm-chart-title {{
-  font-family: {DISPLAY_FONT}; font-weight: 600; font-size: 0.95rem; color: var(--text);
+.lm-kpi-good .lm-kpi-value {{ color: var(--good); }}
+.lm-kpi-bad .lm-kpi-value {{ color: var(--bad); }}
+.lm-kpi-hint {{
+  color: var(--muted);
+  font-size: 0.825rem;
+  line-height: 1.35;
+  margin-top: 0.2rem;
 }}
-.lm-chart-sub {{ color: var(--muted); font-size: 0.72rem; }}
+
+/* Chart and table panels */
+.lm-panel-head {{
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.3rem;
+}}
+.lm-chart-title {{
+  font-family: {DISPLAY_FONT};
+  font-weight: 700;
+  font-size: 1.08rem;
+  color: var(--text);
+  letter-spacing: -0.015em;
+}}
+.lm-chart-sub {{
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.35;
+  margin-bottom: 0.35rem;
+}}
+.lm-chart-stat {{
+  font-family: {MONO_FONT};
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}}
 
 [class*="st-key-panel"] {{
-  background: var(--surface); border: 1px solid var(--border) !important; border-radius: 16px;
-  box-shadow: var(--shadow); padding: 0.9rem 1rem 0.4rem; backdrop-filter: blur(14px);
+  background: var(--surface);
+  border: 1px solid var(--border) !important;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 1rem 1.2rem 0.65rem;
+  backdrop-filter: blur(16px);
+  transition: border-color 0.2s ease;
+}}
+[class*="st-key-panel"]:hover {{
+  border-color: var(--border-strong) !important;
 }}
 [class*="st-key-panel-half"] {{
-  height: calc((100vh - var(--chrome, 268px)) / 2) !important;
-  min-height: 0; flex: 0 0 auto !important;
+  height: clamp(305px, calc((100vh - 300px) / 2), 430px) !important;
+  min-height: 305px;
+  flex: 0 0 auto !important;
   box-sizing: border-box;
 }}
 [class*="st-key-panel-full"] {{
-  height: calc(100vh - var(--chrome, 268px) + 1rem) !important;
-  min-height: 0; flex: 0 0 auto !important;
+  min-height: clamp(430px, calc(100vh - 290px), 680px);
+  box-sizing: border-box;
+}}
+[class*="st-key-panel-chart-full"] {{
+  height: clamp(430px, calc(100vh - 290px), 660px) !important;
+  min-height: 430px;
+  flex: 0 0 auto !important;
   box-sizing: border-box;
 }}
 [class*="st-key-panel-"] > * {{ min-height: 0; }}
 [data-testid="stVegaLiteChart"] {{ background: transparent !important; }}
 
-.lm-table {{ width: 100%; border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }}
+/* Tables */
+.lm-table {{
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  margin-top: 0.35rem;
+}}
 .lm-table th {{
-  text-align: left; color: var(--muted); font-weight: 500; font-size: 0.66rem;
-  letter-spacing: 0.1em; text-transform: uppercase; padding: 0.45rem 0.5rem;
-  border-bottom: 1px solid var(--border);
+  text-align: left;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.825rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.6rem 0.65rem;
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
 }}
 .lm-table td {{
-  padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); color: var(--text);
+  padding: 0.62rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  line-height: 1.35;
 }}
-.lm-table td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
+.lm-table tbody tr:hover {{
+  background: var(--surface-elevated);
+}}
+.lm-table td.num {{
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}}
 .lm-table th.num {{ text-align: right; }}
-.lm-table-compact {{ font-size: 0.78rem; }}
-.lm-table-compact td {{ padding: clamp(0.15rem, 0.75vh, 0.55rem) 0.5rem; line-height: 1.25; }}
-.lm-table code {{ font-size: 0.75rem; }}
-.lm-pill {{
-  display: inline-block; padding: 0.02rem 0.5rem; border-radius: 999px; font-size: 0.66rem;
-  font-weight: 600; letter-spacing: 0.04em; border: 1px solid currentColor;
+.lm-table-compact {{ font-size: 0.88rem; }}
+.lm-table-compact td {{ padding: 0.5rem 0.6rem; }}
+.lm-table code, .lm-chart-sub code {{
+  font-family: {MONO_FONT};
+  font-size: 0.84rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 6px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  color: var(--accent);
 }}
-.lm-pill-pass {{ color: {t.status_good}; }}
-.lm-pill-warn {{ color: {t.status_warn}; }}
-.lm-pill-fail {{ color: {t.status_bad}; }}
-.lm-bar {{ height: 4px; border-radius: 2px; background: var(--series); opacity: 0.85; }}
 
-[data-testid="stChatInput"] {{ background: transparent !important; }}
-[data-testid="stChatInput"] textarea {{ color: var(--text) !important; }}
-[data-testid="stChatInput"] > div {{
-  background: var(--surface) !important; border: 1px solid var(--border) !important;
-  border-radius: 14px !important;
+/* Inline bar inside table cells */
+.lm-share-cell {{
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  min-width: 112px;
 }}
-[data-testid="stBottomBlockContainer"] {{ background: transparent !important; }}
-[data-testid="stBottom"] > div {{ background: transparent !important; }}
-.stMarkdown p, [data-testid="stCaptionContainer"] {{ color: var(--muted); }}
-[data-testid="stAlert"] > div {{
-  background: var(--surface) !important; border: 1px solid var(--border); border-radius: 14px;
-  border-left: 3px solid var(--accent);
+.lm-share-track {{
+  display: block;
+  width: 58px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
 }}
-[data-testid="stAlert"] p {{ color: var(--text) !important; }}
-.lm-insights {{ margin-top: 1.1rem; display: grid; gap: 0.6rem; }}
+.lm-share-fill {{
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}}
+
+/* Status pills */
+.lm-pill {{
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.18rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}}
+.lm-pill::before {{
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}}
+.lm-pill-pass {{ color: var(--good); background: var(--good-bg); }}
+.lm-pill-warn {{ color: var(--warn); background: var(--warn-bg); }}
+.lm-pill-fail {{ color: var(--bad); background: var(--bad-bg); }}
+
+/* Insights */
+.lm-insights {{
+  margin-top: 1.15rem;
+  display: grid;
+  gap: 0.7rem;
+}}
 .lm-insight {{
-  border-left: 2px solid var(--series); padding: 0.15rem 0 0.15rem 0.8rem;
-  color: var(--text); font-size: 0.82rem; line-height: 1.45;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 0.72rem 0.95rem;
+  color: var(--text);
+  font-size: 0.94rem;
+  line-height: 1.5;
 }}
-.lm-insight b {{ font-family: {DISPLAY_FONT}; font-weight: 600; }}
-.lm-empty {{ padding: clamp(1.2rem, 4vh, 2.4rem) 1.6rem; margin-top: 1rem; }}
+.lm-insight b {{
+  font-family: {DISPLAY_FONT};
+  font-weight: 700;
+  color: var(--accent);
+}}
+
+/* Chat */
+[data-testid="stChatInput"] {{ background: transparent !important; }}
+[data-testid="stChatInput"] textarea {{
+  color: var(--text) !important;
+  font-size: 0.98rem !important;
+}}
+[data-testid="stChatInput"] > div {{
+  background: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--shadow);
+}}
+[data-testid="stBottomBlockContainer"],
+[data-testid="stBottom"] > div {{ background: transparent !important; }}
+.stMarkdown p, [data-testid="stCaptionContainer"] {{
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+}}
+[data-testid="stAlert"] > div {{
+  background: var(--surface) !important;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  border-left: 4px solid var(--accent);
+}}
+[data-testid="stAlert"] p {{
+  color: var(--text) !important;
+  font-size: 0.95rem !important;
+}}
+.lm-empty {{
+  padding: 1.8rem 2rem;
+  margin-top: 1rem;
+  position: relative;
+  overflow: hidden;
+}}
+.lm-empty::before {{
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2), transparent 85%);
+}}
 .lm-empty-title {{
-  font-family: {DISPLAY_FONT}; font-weight: 600; font-size: 1.1rem; color: var(--text);
+  font-family: {DISPLAY_FONT};
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--text);
+  display: flex;
+  align-items: center;
 }}
-.lm-empty-text {{ color: var(--muted); font-size: 0.85rem; margin-top: 0.35rem; max-width: 70ch; }}
-.lm-chips {{ display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.1rem; }}
+.lm-empty-text {{
+  color: var(--text-secondary);
+  font-size: 0.96rem;
+  line-height: 1.55;
+  margin-top: 0.5rem;
+  max-width: 72ch;
+}}
+.lm-chips {{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+}}
 .lm-chip {{
-  border: 1px solid var(--border); border-radius: 999px; padding: 0.4rem 0.85rem;
-  font-size: 0.8rem; color: var(--muted); background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface-elevated);
 }}
 .lm-pulse {{
-  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-  background: var(--accent); margin-right: 0.5rem; box-shadow: 0 0 0 0 var(--accent);
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 0.65rem;
+  box-shadow: 0 0 0 0 var(--accent);
   animation: lm-pulse 2.2s infinite;
 }}
 @keyframes lm-pulse {{
-  0% {{ box-shadow: 0 0 0 0 {t.glow_a}; }} 70% {{ box-shadow: 0 0 0 10px transparent; }}
+  0% {{ box-shadow: 0 0 0 0 {t.glow_a}; }}
+  70% {{ box-shadow: 0 0 0 12px transparent; }}
   100% {{ box-shadow: 0 0 0 0 transparent; }}
 }}
 [data-testid="stCode"] pre {{
-  background: var(--surface) !important; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface) !important;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.9rem !important;
 }}
 
-@media (max-width: 900px) {{
-  [data-testid="stMain"] {{ overflow: auto; }}
-  [data-testid="stMainBlockContainer"] {{ height: auto; }}
-  .lm-kpis {{ grid-template-columns: repeat(2, 1fr); }}
+@media (max-width: 1100px) {{
+  .lm-kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+  .lm-header-right {{ align-items: flex-start; }}
+  .lm-note {{ text-align: left; }}
 }}
 </style>
 """
 
 
 def altair_config(theme: Theme) -> dict[str, Any]:
-    """Vega-Lite config: transparent background, recessive axes and grid, theme fonts."""
+    """Vega-Lite config: transparent background, legible >= 13px axes, subtle grid."""
     t = theme
     return {
         "background": "transparent",
         "view": {"stroke": None},
         "font": BODY_FONT,
         "axis": {
-            "labelColor": t.text_muted,
-            "titleColor": t.text_muted,
+            "labelColor": t.text_secondary,
+            "titleColor": t.text_secondary,
             "gridColor": t.grid,
             "domain": False,
             "tickColor": t.grid,
-            "labelFontSize": 11,
-            "titleFontSize": 11,
-            "titleFontWeight": 500,
-            "labelPadding": 6,
+            "labelFontSize": MIN_FONT_PX,
+            "titleFontSize": MIN_FONT_PX,
+            "titleFontWeight": 600,
+            "labelPadding": 8,
         },
         "axisX": {"grid": False},
         "axisY": {"tickCount": 4, "ticks": False},

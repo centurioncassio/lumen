@@ -1,5 +1,6 @@
 """Lumen Streamlit app: KPI dashboard and SQL chat pages."""
 
+from collections.abc import Sequence
 from datetime import date
 from html import escape
 from pathlib import Path
@@ -12,8 +13,10 @@ from lumen.analysis.delay_review import DelayReviewResult, analyze
 from lumen.chat.service import AnswerStatus, ChatAnswer, ChatService
 from lumen.dashboard.charts import (
     brl,
+    brl_compact,
     decimal,
     integer,
+    month_label,
     monthly_bars,
     monthly_line,
     percent,
@@ -64,29 +67,46 @@ def _theme() -> Theme:
     return LIGHT if st.session_state.get("light_theme", False) else DARK
 
 
-def _header(eyebrow: str, title: str, note: str = "") -> None:
+def _header(eyebrow: str, title: str, note: str = "", *, badge: str = "") -> None:
+    badge_html = (
+        f'<div class="lm-period-badge"><span class="lm-period-dot"></span>{escape(badge)}</div>'
+        if badge
+        else ""
+    )
+    note_html = f'<div class="lm-note">{escape(note)}</div>' if note else ""
     st.html(
         f'<div class="lm-header"><div><div class="lm-eyebrow">{escape(eyebrow)}</div>'
         f'<div class="lm-title">{escape(title)}</div></div>'
-        f'<div class="lm-note">{escape(note)}</div></div>'
+        f'<div class="lm-header-right">{badge_html}{note_html}</div></div>'
     )
 
 
-def _kpi_cards(cards: list[tuple[str, str, str]]) -> None:
-    """Render (label, value, hint) cards in one row."""
+def _kpi_cards(cards: list[tuple[str, str, str]], tones: Sequence[str] | None = None) -> None:
+    """Render (label, value, hint) cards in one row with optional semantic accents."""
+    card_tones = list(tones) if tones is not None else [""] * len(cards)
     body = "".join(
-        f'<div class="lm-card lm-kpi"><div class="lm-kpi-label">{escape(label)}</div>'
+        f'<div class="lm-card lm-kpi{f" lm-kpi-{tone}" if tone else ""}">'
+        f'<div class="lm-kpi-label">{escape(label)}</div>'
         f'<div class="lm-kpi-value">{escape(value)}</div>'
         f'<div class="lm-kpi-hint">{escape(hint)}</div></div>'
-        for label, value, hint in cards
+        for (label, value, hint), tone in zip(cards, card_tones, strict=True)
     )
     st.html(f'<div class="lm-kpis" style="--cols:{len(cards)}">{body}</div>')
 
 
-def _panel(key: str, title: str, subtitle: str, chart: alt.Chart | alt.LayerChart) -> None:
+def _panel(
+    key: str,
+    title: str,
+    subtitle: str,
+    chart: alt.Chart | alt.LayerChart,
+    *,
+    stat: str = "",
+) -> None:
+    stat_html = f'<div class="lm-chart-stat">{escape(stat)}</div>' if stat else ""
     with st.container(key=key):
         st.html(
-            f'<div class="lm-chart-title">{escape(title)}</div>'
+            f'<div class="lm-panel-head"><div class="lm-chart-title">{escape(title)}</div>'
+            f"{stat_html}</div>"
             f'<div class="lm-chart-sub">{escape(subtitle)}</div>'
         )
         st.altair_chart(chart, theme=None, height="stretch", width="stretch")
@@ -114,69 +134,105 @@ def dashboard_cards(kpis: Summary) -> list[tuple[str, str, str]]:
     ]
 
 
+def _dashboard_tones(kpis: Summary) -> list[str]:
+    late_tone = "warn" if (kpis.late_rate or 0.0) >= 0.05 else "good"
+    review_tone = "good" if (kpis.average_review or 0.0) >= 4.0 else "warn"
+    return ["", "secondary", "", late_tone, review_tone]
+
+
+def _delay_band_colors(count: int, theme: Theme) -> list[str]:
+    """Semantic progression from on-time (good) to severe delay (bad)."""
+    palette = [theme.status_good, theme.accent, theme.status_warn, theme.status_bad]
+    if count <= len(palette):
+        return palette[:count]
+    return [*palette[:-1], *[theme.status_bad] * (count - len(palette) + 1)]
+
+
 def dashboard_page() -> None:
     theme = _theme()
     connection = _connection()
     period = _period_filter(connection)
     kpis = summary(connection, period)
 
+    period_badge = f"{period.start:%d/%m/%Y} a {period.end:%d/%m/%Y}"
     _header(
         "Lumen · Vertex Store",
         "Visão geral de vendas",
         "Receita = itens + frete, exceto cancelados e indisponíveis (ADR-0010). "
         "Demais definições no ADR-0011.",
+        badge=period_badge,
     )
-    _kpi_cards(dashboard_cards(kpis))
+    _kpi_cards(dashboard_cards(kpis), tones=_dashboard_tones(kpis))
 
     monthly = monthly_revenue(connection, period)
     months = [r.month for r in monthly]
+    revenues = [float(r.revenue) for r in monthly]
+    order_counts = [r.orders for r in monthly]
+
+    rev_stat = ""
+    if monthly:
+        peak_rev = max(monthly, key=lambda r: r.revenue)
+        rev_stat = f"Pico: {month_label(peak_rev.month)} ({brl_compact(peak_rev.revenue)})"
+
+    ord_stat = ""
+    if monthly:
+        mean_orders = round(sum(order_counts) / len(order_counts))
+        ord_stat = f"Média: {integer(mean_orders)}/mês"
+
     top, bottom = st.columns(2), st.columns(2)
     with top[0]:
         _panel(
             "panel-half-revenue",
             "Receita mensal",
-            "R$, por mês da compra",
-            monthly_bars(
-                months,
-                [float(r.revenue) for r in monthly],
-                [brl(r.revenue) for r in monthly],
-                theme,
-            ),
+            "R$ por mês da compra · linha tracejada = média mensal",
+            monthly_bars(months, revenues, [brl(r.revenue) for r in monthly], theme),
+            stat=rev_stat,
         )
     with top[1]:
         _panel(
             "panel-half-orders",
             "Pedidos por mês",
-            "pedidos que geram receita",
-            monthly_line(months, [r.orders for r in monthly], theme),
+            "pedidos que geram receita · linha tracejada = média mensal",
+            monthly_line(months, order_counts, theme),
+            stat=ord_stat,
         )
+
     categories = top_categories(connection, period)
+    cat_stat = f"Líder: {categories[0].name.replace('_', ' ')}" if categories else ""
     with bottom[0]:
         _panel(
             "panel-half-categories",
             "Top 10 categorias",
-            "receita de itens + frete",
+            "receita de itens + frete · valores diretos nas barras",
             ranked_bars(
                 [c.name.replace("_", " ") for c in categories],
                 [float(c.revenue) for c in categories],
                 [brl(c.revenue) for c in categories],
                 theme,
                 horizontal=True,
+                value_labels=True,
+                direct_labels=[brl_compact(c.revenue) for c in categories],
+                highlight_first=True,
             ),
+            stat=cat_stat,
         )
+
     states = revenue_by_state(connection, period)
+    state_stat = f"Líder: {states[0].name} ({brl_compact(states[0].revenue)})" if states else ""
     with bottom[1]:
         _panel(
             "panel-half-states",
             "Receita por estado",
-            "estado do cliente",
+            "estado do cliente · destaque no maior mercado",
             ranked_bars(
                 [g.name for g in states],
                 [float(g.revenue) for g in states],
                 [brl(g.revenue) for g in states],
                 theme,
                 horizontal=False,
+                highlight_first=True,
             ),
+            stat=state_stat,
         )
 
 
@@ -198,6 +254,7 @@ def delay_review_page() -> None:
     theme = _theme()
     result = analyze(_connection())
     c = result.comparison
+    band_colors = _delay_band_colors(len(result.bands), theme)
 
     _header(
         "Ciência de dados · ADR-0008",
@@ -219,15 +276,16 @@ def delay_review_page() -> None:
                 integer(result.orders),
                 f"pedidos; {integer(result.excluded_undelivered)} sem entrega fora",
             ),
-        ]
+        ],
+        tones=["good", "bad", "bad", "secondary"],
     )
 
     left, right = st.columns([3, 2])
     with left:
         _panel(
-            "panel-full-bands",
+            "panel-chart-full-bands",
             "Nota média por faixa de atraso",
-            "escala de 1 a 5; traço = IC 95%",
+            "escala de 1 a 5 · traço vertical = IC 95% · linha tracejada = nota no prazo",
             ranked_bars(
                 [b.label for b in result.bands],
                 [b.mean_score for b in result.bands],
@@ -236,22 +294,28 @@ def delay_review_page() -> None:
                 horizontal=False,
                 value_title="Nota média",
                 axis_expr="format(datum.value, '.0f')",
-                domain=(0, 5),
-                band_width=0.42,
+                domain=(0, 5.2),
+                band_width=0.44,
                 value_labels=True,
                 intervals=[(b.ci_low, b.ci_high) for b in result.bands],
+                bar_colors=band_colors,
+                reference_line=result.bands[0].mean_score if result.bands else None,
             ),
+            stat=f"Queda: {decimal(c.difference)} pts",
         )
     with right, st.container(key="panel-full-table"):
         rows = "".join(
             f"<tr><td>{escape(b.label.removesuffix(' de atraso'))}</td>"
             f"<td class='num'>{integer(b.orders)}</td>"
             f"<td class='num'>{decimal(b.mean_score)}</td>"
-            f"<td class='num'>{percent(b.low_score_share)}</td></tr>"
-            for b in result.bands
+            f"<td class='num'><span class='lm-share-cell'>"
+            f"<span class='lm-share-track'><span class='lm-share-fill' "
+            f"style='width:{min(b.low_score_share * 100, 100):.1f}%;background:{color}'></span>"
+            f"</span>{percent(b.low_score_share)}</span></td></tr>"
+            for b, color in zip(result.bands, band_colors, strict=True)
         )
         st.html(
-            '<div class="lm-chart-title">Detalhe por faixa</div>'
+            '<div class="lm-panel-head"><div class="lm-chart-title">Detalhe por faixa</div></div>'
             '<div class="lm-chart-sub">notas 1-2 = clientes insatisfeitos</div>'
             '<table class="lm-table"><thead><tr><th>Atraso</th><th class="num">Pedidos</th>'
             '<th class="num">Nota</th><th class="num">Notas 1-2</th></tr></thead>'
@@ -273,17 +337,25 @@ def quality_page() -> None:
         if report.dbt is not None
         else "resultado do dbt indisponível"
     )
+    warns = report.count(Status.WARN)
+    fails = report.count(Status.FAIL)
     _kpi_cards(
         [
             ("Checks OK", str(report.count(Status.PASS)), f"de {len(report.results)} checks"),
-            ("Atenção", str(report.count(Status.WARN)), "particularidades da fonte"),
-            ("Falhas", str(report.count(Status.FAIL)), dbt_hint),
+            ("Atenção", str(warns), "particularidades da fonte"),
+            ("Falhas", str(fails), dbt_hint),
             (
                 "Período",
                 f"{report.first_purchase:%m/%Y} a {report.last_purchase:%m/%Y}",
                 "datas de compra",
             ),
-        ]
+        ],
+        tones=[
+            "good",
+            "warn" if warns > 0 else "good",
+            "bad" if fails > 0 else "good",
+            "secondary",
+        ],
     )
     rows = "".join(
         f"<tr><td><span class='lm-pill lm-pill-{r.status.value}'>"
@@ -295,7 +367,9 @@ def quality_page() -> None:
     )
     with st.container(key="panel-full-quality"):
         st.html(
+            '<div class="lm-panel-head">'
             '<div class="lm-chart-title">Checks sobre os marts</div>'
+            f'<div class="lm-chart-stat">{len(report.results)} regras verificadas</div></div>'
             '<div class="lm-chart-sub">completude, unicidade, integridade e validade; '
             "mesmo relatório de <code>uv run python -m lumen.quality</code></div>"
             '<table class="lm-table lm-table-compact"><thead><tr><th>Status</th>'
@@ -354,6 +428,12 @@ def chat_page() -> None:
 
 def render() -> None:
     st.set_page_config(page_title="Lumen — Vertex Store", layout="wide")
+    st.sidebar.html(
+        '<div class="lm-brand">'
+        '<div class="lm-brand-name"><span class="lm-brand-dot"></span>LUMEN</div>'
+        '<div class="lm-brand-sub">Vertex Store · Inteligência</div>'
+        "</div>"
+    )
     st.sidebar.toggle("Tema claro", key="light_theme")
     st.html(page_css(_theme()))
     navigation = st.navigation(
