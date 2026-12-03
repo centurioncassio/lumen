@@ -49,6 +49,7 @@ def test_every_reference_sql_is_safe_and_runs(connection: duckdb.DuckDBPyConnect
         ([(1, Decimal("10.50"))], [(Decimal("10.5"), 1)]),  # column order, Decimal scale
         ([(1,), (2,)], [(2,), (1,)]),  # row order
         ([("SP", 3)], [("SP", 3, "extra")]),  # extra column
+        ([("a", 1, 1), ("b", 2, 2)], [("a", 1, 1), ("b", 2, 2)]),  # duplicate columns
         ([(datetime(2017, 11, 1),)], [(date(2017, 11, 1),)]),  # midnight timestamp vs date
         ([(0.1 + 0.2,)], [(0.3,)]),  # float noise
         ([], []),
@@ -67,6 +68,8 @@ def test_results_match(
         ([(Decimal("10.50"),)], [(Decimal("10.51"),)]),  # one cent off
         ([("SP", 3)], [("SP",)]),  # missing column
         ([(1, 1)], [(1, 2)]),  # one predicted column cannot match two reference columns
+        ([("SP", 1), ("RJ", 2)], [("SP", 2), ("RJ", 1)]),  # same columns, rows re-paired
+        ([("SP", 1, 1), ("RJ", 2, 2)], [("SP", 2, 1), ("RJ", 1, 2)]),  # needs the right mapping
     ],
 )
 def test_results_mismatch(

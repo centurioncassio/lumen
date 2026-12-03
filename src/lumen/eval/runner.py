@@ -1,8 +1,10 @@
 """Run the eval set through the chat and compare each result with the reference SQL's.
 
 Execution accuracy: the chat's result matches the reference result. Matching ignores row
-order, column order, column names and extra columns: the row count must be equal and every
-reference column must equal (as a multiset of normalized values) a distinct chat column.
+order, column order, column names and extra columns: the row count must be equal and some
+injective mapping of reference columns to chat columns must make the rows equal as a
+multiset (rows stay paired). Valid SQL: among the questions where the model wrote SQL, the
+share whose final SQL passed the guard and ran.
 """
 
 import json
@@ -75,19 +77,21 @@ def results_match(
         return False
     if not reference:
         return True
-    ref_columns = [
-        Counter(_normalize(row[i]) for row in reference) for i in range(len(reference[0]))
-    ]
-    pred_columns = [
-        Counter(_normalize(row[i]) for row in predicted) for i in range(len(predicted[0]))
-    ]
-    unused = list(range(len(pred_columns)))
-    for ref_column in ref_columns:
-        match = next((j for j in unused if pred_columns[j] == ref_column), None)
-        if match is None:
-            return False
-        unused.remove(match)
-    return True
+    ref_rows = [tuple(_normalize(v) for v in row) for row in reference]
+    pred_rows = [tuple(_normalize(v) for v in row) for row in predicted]
+    width = len(pred_rows[0])
+    ref_columns = [Counter(row[i] for row in ref_rows) for i in range(len(ref_rows[0]))]
+    pred_columns = [Counter(row[j] for row in pred_rows) for j in range(width)]
+    candidates = [[j for j in range(width) if pred_columns[j] == col] for col in ref_columns]
+    expected = Counter(ref_rows)
+
+    def search(mapping: list[int]) -> bool:
+        """Try injective column mappings; rows must match as pairs, not column by column."""
+        if len(mapping) == len(candidates):
+            return Counter(tuple(row[j] for j in mapping) for row in pred_rows) == expected
+        return any(search([*mapping, j]) for j in candidates[len(mapping)] if j not in mapping)
+
+    return search([])
 
 
 def run_eval(
@@ -120,7 +124,11 @@ def run_eval(
         provider=provider_name,
         total=total,
         execution_accuracy=rate(lambda o: o.correct),
-        valid_sql_rate=rate(lambda o: o.status == AnswerStatus.ANSWERED),
+        valid_sql_rate=(
+            sum(1 for o in outcomes if o.status == AnswerStatus.ANSWERED) / with_sql
+            if (with_sql := sum(1 for o in outcomes if o.sql is not None))
+            else 0.0
+        ),
         could_not_answer_rate=rate(lambda o: o.status != AnswerStatus.ANSWERED),
         mean_latency_s=sum(o.latency_s for o in outcomes) / total if total else 0.0,
         outcomes=outcomes,

@@ -169,7 +169,7 @@
     {
       "id": "atrasados_2018",
       "question": "Quantos pedidos atrasaram em 2018?",
-      "sql": "SELECT count(*) FROM marts.fct_orders WHERE is_late AND year(purchase_date) = 2018"
+      "sql": "SELECT count(*) FROM marts.fct_orders WHERE delivered_to_customer_at IS NOT NULL AND is_late AND year(purchase_date) = 2018"
     },
     {
       "id": "taxa_atraso_mensal_2017",
