@@ -31,6 +31,7 @@ from lumen.settings import duckdb_path, open_readonly
 
 if TYPE_CHECKING:
     from lumen.chat.service import ChatAnswer
+    from lumen.llm.provider import LLMProvider
 
 
 def _db_key() -> str:
@@ -411,8 +412,11 @@ def quality_page() -> None:
         )
 
 
-def _show_answer(answer: "ChatAnswer") -> None:
+def _show_answer(answer: "ChatAnswer", question: str, provider: "LLMProvider") -> None:
+    from lumen.chat.chart import choose_chart
+    from lumen.chat.explain import explain_result
     from lumen.chat.service import AnswerStatus
+    from lumen.dashboard.charts import result_chart
 
     if answer.status is AnswerStatus.CLARIFY:
         st.info(f"Preciso de um esclarecimento: {answer.message}")
@@ -424,6 +428,21 @@ def _show_answer(answer: "ChatAnswer") -> None:
                 st.code(answer.sql, language="sql")
         return
     assert answer.sql is not None and answer.result is not None
+    explanation = explain_result(provider, question, answer.sql, answer.result)
+    if explanation:
+        st.write(explanation)
+    spec = choose_chart(answer.result)
+    if spec is not None:
+        xi, yi = answer.result.columns.index(spec.x), answer.result.columns.index(spec.y)
+        chart = result_chart(
+            spec.kind,
+            spec.x,
+            spec.y,
+            [row[xi] for row in answer.result.rows],
+            [float(row[yi]) for row in answer.result.rows],
+            _theme(),
+        )
+        st.altair_chart(chart, theme=None, width="stretch")
     st.code(answer.sql, language="sql")
     rows = [dict(zip(answer.result.columns, row, strict=True)) for row in answer.result.rows]
     st.dataframe(rows, hide_index=True)
@@ -441,7 +460,8 @@ def chat_page() -> None:
         "A SQL gerada fica sempre visível. Se eu não conseguir, digo que não consegui.",
     )
     try:
-        service = ChatService(build_provider(), _connection(_db_key()))
+        provider = build_provider()
+        service = ChatService(provider, _connection(_db_key()))
     except ConfigurationError as error:
         st.error(f"Chat indisponível: {error}")
         chips = "".join(f'<span class="lm-chip">{escape(q)}</span>' for q in EXAMPLE_QUESTIONS)
@@ -460,7 +480,7 @@ def chat_page() -> None:
         with st.chat_message("user"):
             st.write(question)
         with st.chat_message("assistant"), st.spinner("Consultando..."):
-            _show_answer(service.ask(question))
+            _show_answer(service.ask(question), question, provider)
 
 
 def render() -> None:

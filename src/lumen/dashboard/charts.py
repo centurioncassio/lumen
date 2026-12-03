@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 import altair as alt
 
@@ -314,3 +315,41 @@ def ranked_bars(
     if len(layers) > 1:
         return _finish(alt.LayerChart(layer=layers), theme)
     return _finish(chart, theme)
+
+
+def result_chart(
+    kind: str, x_title: str, y_title: str, xs: Sequence[object], ys: Sequence[float], theme: Theme
+) -> alt.Chart | alt.LayerChart:
+    """Chart of a chat result: `line` for a time series, `bar` for categories (ranked)."""
+    temporal = bool(xs) and all(isinstance(x, date) for x in xs)
+    values = [
+        {"x": x.isoformat() if isinstance(x, date) else x, "y": y}
+        for x, y in zip(xs, ys, strict=True)
+    ]
+    base = alt.Chart({"values": values})
+    if kind == "line":
+        x_type: Literal["temporal", "ordinal"] = "temporal" if temporal else "ordinal"
+        chart = base.mark_line(point=True, color=theme.accent).encode(
+            x=alt.X("x", type=x_type, title=x_title),
+            y=alt.Y("y:Q", title=y_title),
+            tooltip=[
+                alt.Tooltip("x", type=x_type, title=x_title),
+                alt.Tooltip("y:Q", title=y_title),
+            ],
+        )
+    else:
+        chart = base.mark_bar(color=theme.accent).encode(
+            y=alt.Y("x:N", sort="-x", title=x_title),
+            x=alt.X("y:Q", title=y_title),
+            tooltip=[alt.Tooltip("x:N", title=x_title), alt.Tooltip("y:Q", title=y_title)],
+        )
+    config = altair_config(theme)
+    finished: alt.Chart | alt.LayerChart = (
+        chart.properties(height=280, width="container")
+        .configure(background=config["background"], font=config["font"])
+        .configure_view(stroke=None)
+        .configure_axis(**config["axis"])
+        .configure_axisX(**config["axisX"])
+        .configure_axisY(**config["axisY"])
+    )
+    return finished
