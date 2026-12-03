@@ -105,6 +105,21 @@ uv run python -m lumen.quality
 |---|---|---|---|---|---|---|
 | 2026-12-03 | gemini:gemini-3.5-flash-lite | 42 | 88% | 100% | 5% | 2.3 s |
 
+### Eval conversacional (chat novo × antigo)
+- Conjunto: [`evals/chat_eval_conversational_v1.json`](evals/chat_eval_conversational_v1.json), com 6 conversas e 11 turnos. Mistura perguntas amplas ("situação da empresa") e de acompanhamento ("E só em 2018?"), cada turno com uma SQL de referência.
+- Rodar sob demanda: `uv run python -m lumen.eval.conversational`. Roda os dois chats com o mesmo modelo, com o cache desligado. O relatório completo vai para `evals/results/`.
+- **Resposta certa:** todos os valores da referência aparecem no texto. A tolerância é a mesma do grounding, que aceita arredondamento e "mil"/"milhões".
+- **Números conferidos:** dos números citados no texto, a fração que bate com um KPI validado (período todo e cada ano), com a referência ou com a própria pergunta.
+- O chat novo mantém o histórico. O antigo responde cada pergunta isolada, como fazia, e o texto dele é a explicação mais a tabela que mostrava.
+- Limitações:
+  - Uma única execução, de 11 turnos. Entre duas execuções no mesmo dia, a resposta certa do chat novo variou de 73% para 82%.
+  - A latência inclui as esperas por 429 no plano gratuito (15 req/min).
+
+| Data | Chat | Provedor/modelo | Turnos | Resposta certa | Números conferidos | "Não consegui" | Latência média |
+|---|---|---|---|---|---|---|---|
+| 2026-12-03 | novo | gemini:gemini-3.5-flash-lite | 11 | 82% | 98% | 0% | 6.8 s |
+| 2026-12-03 | antigo | gemini:gemini-3.5-flash-lite | 11 | 55% | 64% | 9% | 10.0 s |
+
 ### Release do banco de marts (demo)
 - `uv run python -m lumen.release <tag> --publish` exporta só o schema `marts` para `dist/lumen_marts.duckdb` (sem raw nem staging) e publica o arquivo como asset da GitHub Release `<tag>` ([ADR-0009](docs/adr/0009-deploy.md)).
 - O checksum fica fixado em [`deploy/marts_release.json`](deploy/marts_release.json), que é versionado. Sem `--publish`, o comando só gera o arquivo e atualiza o pin.

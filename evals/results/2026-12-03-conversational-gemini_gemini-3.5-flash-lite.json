@@ -1,0 +1,244 @@
+[
+  {
+    "chat": "novo",
+    "provider": "gemini:gemini-3.5-flash-lite",
+    "turns": 11,
+    "right_rate": 0.8181818181818182,
+    "checked_rate": 0.9821428571428571,
+    "could_not_answer_rate": 0.0,
+    "mean_latency_s": 6.7580264545474416,
+    "outcomes": [
+      {
+        "conversation": "situacao",
+        "question": "Como está a situação da empresa?",
+        "answered": true,
+        "right": true,
+        "cited": 7,
+        "checked": 7,
+        "latency_s": 1.8235404000151902,
+        "text": "A situação geral da Vertex Store é bastante sólida! No total histórico da loja (até outubro de 2018), registramos uma receita de R$ 15,7 milhões em 98.207 pedidos, com um ticket médio de R$ 160,23 e uma excelente nota média de 4,09 dos clientes.\n\nPrincipais pontos para destacar:\n- **Volume de entregas:** Foram entregues 96.476 pedidos no período.\n- **Pontualidade:** A taxa de atraso nas entregas ficou em 6,77%, um nível controlado.\n- **Satisfação:** A avaliação média dos clientes acima de 4 estrelas mostra boa recepção dos produtos e serviços.\n\nSe quiser olhar para algum período específico (como um ano ou mês) ou detalhar categorias e estados, é só pedir!"
+      },
+      {
+        "conversation": "situacao",
+        "question": "E só em 2018?",
+        "answered": true,
+        "right": true,
+        "cited": 8,
+        "checked": 8,
+        "latency_s": 1.7190077000122983,
+        "text": "Em 2018 (até outubro), a Vertex Store manteve um ritmo forte de crescimento, acumulando R$ 8,59 milhões em receita com 53.532 pedidos. O ticket médio ficou em R$ 160,53 e a nota média dos clientes permaneceu alta, em 4,09.\n\nPrincipais pontos do período:\n- **Volume expressivo:** O ano de 2018 concentra mais da metade de toda a receita histórica da loja.\n- **Prazo de entrega:** A taxa de atraso ficou em 7,73%, um pouco acima da média histórica geral.\n- **Avaliações:** Foram registradas mais de 53 mil avaliações de clientes, mantendo a consistência na satisfação."
+      },
+      {
+        "conversation": "receita",
+        "question": "Quanto a loja faturou em 2017?",
+        "answered": true,
+        "right": true,
+        "cited": 7,
+        "checked": 7,
+        "latency_s": 1.4821498999954201,
+        "text": "Em 2017, a Vertex Store faturou **R$ 7.090.569,24** (aproximadamente R$ 7,09 milhões), com um total de **44.379 pedidos**.\n\nAlguns detalhes importantes desse período:\n* **Ticket médio:** R$ 159,77 por pedido.\n* **Nota média:** 4,09 (de 1 a 5).\n* **Taxa de atraso:** 5,65% dos pedidos entregues ficaram acima do prazo."
+      },
+      {
+        "conversation": "receita",
+        "question": "E qual foi o melhor mês desse ano, com quanto de receita?",
+        "answered": true,
+        "right": true,
+        "cited": 5,
+        "checked": 5,
+        "latency_s": 1.5298991999879945,
+        "text": "O melhor mês de 2017 foi **novembro**, com uma receita de **R$ 1.172.191,68**.\n\nPara você ter uma ideia desse período:\n* **Pedidos em novembro:** Foram 7.423 pedidos, o maior volume do ano.\n* **Segundo melhor mês:** Dezembro veio logo depois, com R$ 861.526,77 em receita e 5.620 pedidos."
+      },
+      {
+        "conversation": "categorias",
+        "question": "Quais as 3 categorias que mais faturaram?",
+        "answered": true,
+        "right": true,
+        "cited": 6,
+        "checked": 6,
+        "latency_s": 1.4206296000047587,
+        "text": "As 3 categorias que mais faturaram na Vertex Store são:\n\n1. **Beleza e Saúde** (*health_beauty*), liderando com R$ 1,44 milhão em receita e 8,8 mil pedidos.\n2. **Relógios e Presentes** (*watches_gifts*), com R$ 1,30 milhão e 5,6 mil pedidos.\n3. **Cama, Mesa e Banho** (*bed_bath_table*), registrando R$ 1,24 milhão e 9,4 mil pedidos (sendo a categoria com maior volume de pedidos entre as três)."
+      },
+      {
+        "conversation": "categorias",
+        "question": "E quanto a primeira delas faturou em 2018?",
+        "answered": true,
+        "right": true,
+        "cited": 3,
+        "checked": 3,
+        "latency_s": 1.3476005000120495,
+        "text": "Em 2018, a categoria **Beleza e Saúde** faturou **R$ 882.622,55**, com um total de 5.375 pedidos realizados no período."
+      },
+      {
+        "conversation": "entregas",
+        "question": "Como estão as entregas? Atrasam muito?",
+        "answered": true,
+        "right": true,
+        "cited": 6,
+        "checked": 6,
+        "latency_s": 56.160303599986946,
+        "text": "No geral, as entregas vão bem: a taxa de atraso é de **6,77%**, ou seja, a grande maioria dos pedidos chega no prazo. Além disso, a nota média dos clientes é de **4,09** (numa escala de 1 a 5).\n\nPrincipais pontos sobre o desempenho de entrega e satisfação:\n- **Pedidos entregues:** Dos 98.207 pedidos totais, 96.476 foram entregues com sucesso.\n- **Atrasos:** Pouco mais de 6% dos pedidos entregues sofreram algum atraso em relação ao prazo combinado.\n- **Avaliações:** Temos quase 99 mil avaliações registradas, refletindo uma boa satisfação geral com o serviço. \n\nSe quiser analisar um período específico ou o desempenho por estado, é só falar!"
+      },
+      {
+        "conversation": "entregas",
+        "question": "E em 2018, quantos pedidos atrasaram?",
+        "answered": true,
+        "right": false,
+        "cited": 7,
+        "checked": 6,
+        "latency_s": 3.6598484000132885,
+        "text": "Em **2018**, tivemos **4.944 pedidos entregues com atraso**. \n\nAlguns pontos importantes sobre o ano de 2018:\n- **Taxa de atraso:** Ficou em **7,73%** dos pedidos entregues.\n- **Volume:** Foram 52.778 pedidos entregues no total ao longo do ano.\n- **Satisfação:** A nota média dos clientes em 2018 se manteve em **4,09**."
+      },
+      {
+        "conversation": "avaliacoes",
+        "question": "Os clientes estão satisfeitos? Qual a nota média?",
+        "answered": true,
+        "right": true,
+        "cited": 4,
+        "checked": 4,
+        "latency_s": 1.5001128000149038,
+        "text": "Sim, os clientes estão no geral satisfeitos com a Vertex Store! A nota média das avaliações é de **4,09** (em uma escala de 1 a 5).\n\nAlguns pontos relevantes sobre a experiência de compra:\n* Foram computadas quase 99 mil avaliações de clientes.\n* A taxa de atraso nas entregas está em 6,77% dos pedidos entregues.\n* O total de pedidos entregues passa de 96 mil."
+      },
+      {
+        "conversation": "avaliacoes",
+        "question": "E a nota média dos pedidos que chegaram atrasados?",
+        "answered": true,
+        "right": true,
+        "cited": 2,
+        "checked": 2,
+        "latency_s": 2.3616307999764103,
+        "text": "Para os pedidos que chegaram atrasados, a nota média cai bastante, ficando em **2,27**.\n\nAlguns pontos para destacar:\n* Quando a entrega atrasa, a satisfação do cliente despenca significativamente em comparação com a média geral da loja (que é 4,09).\n* Isso mostra o quanto prazos cumpridos são fundamentais para manter uma boa avaliação dos nossos serviços."
+      },
+      {
+        "conversation": "estado_ticket",
+        "question": "Qual estado tem o maior ticket médio?",
+        "answered": true,
+        "right": false,
+        "cited": 1,
+        "checked": 1,
+        "latency_s": 1.3335681000025943,
+        "text": "O estado com o maior ticket médio é **São Paulo (SP)**, com um valor médio de **R$ 142,93** por pedido.\n\nPara complementar, vale destacar:\n* **São Paulo** é o estado que lidera tanto em volume de receita quanto na quantidade de pedidos na nossa base.\n* Se quiser, posso detalhar o desempenho de outros estados ou o ranking completo de receita por região!"
+      }
+    ]
+  },
+  {
+    "chat": "antigo",
+    "provider": "gemini:gemini-3.5-flash-lite",
+    "turns": 11,
+    "right_rate": 0.5454545454545454,
+    "checked_rate": 0.6363636363636364,
+    "could_not_answer_rate": 0.09090909090909091,
+    "mean_latency_s": 10.042106972726867,
+    "outcomes": [
+      {
+        "conversation": "situacao",
+        "question": "Como está a situação da empresa?",
+        "answered": true,
+        "right": false,
+        "cited": 8,
+        "checked": 2,
+        "latency_s": 1.9592983000038657,
+        "text": "A situação atual da empresa mostra um total de 99.441 pedidos realizados e uma receita total de 15.735.527,03. A avaliação média dos clientes ficou em 4,086386346822333, enquanto a taxa de entregas em atraso foi de 0,06773705377503213.\n\nColunas: total_orders, total_revenue, average_review_score, late_delivery_rate\nLinhas: 1\n99441 | 15735527.03 | 4.086386346822333 | 0.06773705377503213"
+      },
+      {
+        "conversation": "situacao",
+        "question": "E só em 2018?",
+        "answered": true,
+        "right": false,
+        "cited": 3,
+        "checked": 3,
+        "latency_s": 1.562503099994501,
+        "text": "A receita total exclusiva do ano de 2018 foi de 8.593.303,96. Esse valor representa o faturamento obtido com os pedidos válidos no período.\n\nColunas: receita_2018\nLinhas: 1\n8593303.96"
+      },
+      {
+        "conversation": "receita",
+        "question": "Quanto a loja faturou em 2017?",
+        "answered": true,
+        "right": true,
+        "cited": 3,
+        "checked": 3,
+        "latency_s": 47.79623189999256,
+        "text": "A loja faturou 7.090.569,24 em 2017. Esse valor representa a receita total de vendas no ano, desconsiderando pedidos cancelados e indisponíveis.\n\nColunas: receita\nLinhas: 1\n7090569.24"
+      },
+      {
+        "conversation": "receita",
+        "question": "E qual foi o melhor mês desse ano, com quanto de receita?",
+        "answered": true,
+        "right": false,
+        "cited": 5,
+        "checked": 5,
+        "latency_s": 1.6815504000114743,
+        "text": "O melhor mês do ano foi abril de 2018, representado por 2018-04-01 00:00:00. Ele alcançou a maior receita do período, registrando um valor de 1.156.248,89.\n\nColunas: month_start, revenue\nLinhas: 1\n2018-04-01 00:00:00 | 1156248.89"
+      },
+      {
+        "conversation": "categorias",
+        "question": "Quais as 3 categorias que mais faturaram?",
+        "answered": true,
+        "right": true,
+        "cited": 6,
+        "checked": 6,
+        "latency_s": 1.5053692000219598,
+        "text": "As três categorias que mais faturaram foram beleza_saude com 1.437.665,78, relogios_presentes com 1.298.292,47 e cama_mesa_banho com 1.240.386,13. A categoria beleza_saude lidera o faturamento entre todas as opções.\n\nColunas: category_name_pt, revenue\nLinhas: 3\nbeleza_saude | 1437665.78\nrelogios_presentes | 1298292.47\ncama_mesa_banho | 1240386.13"
+      },
+      {
+        "conversation": "categorias",
+        "question": "E quanto a primeira delas faturou em 2018?",
+        "answered": false,
+        "right": false,
+        "cited": 0,
+        "checked": 0,
+        "latency_s": 0.54809060000116,
+        "text": "A qual empresa ou cliente você se refere com \"a primeira delas\"?"
+      },
+      {
+        "conversation": "entregas",
+        "question": "Como estão as entregas? Atrasam muito?",
+        "answered": true,
+        "right": true,
+        "cited": 10,
+        "checked": 4,
+        "latency_s": 1.5646161999902688,
+        "text": "As entregas registram um total de 96.476 pedidos, com 6.535 entregas atrasadas, resultando em uma taxa de atraso de 0,06773705377503213. A média de dias de atraso é de -11,876881296902857 dias, enquanto a média de dias de entrega é de 12,497336125046644 dias.\n\nColunas: total_entregas, total_atrasadas, taxa_atraso, media_dias_atraso, media_dias_entrega\nLinhas: 1\n96476 | 6535 | 0.06773705377503213 | -11.876881296902857 | 12.497336125046644"
+      },
+      {
+        "conversation": "entregas",
+        "question": "E em 2018, quantos pedidos atrasaram?",
+        "answered": true,
+        "right": false,
+        "cited": 3,
+        "checked": 1,
+        "latency_s": 1.5304756999830715,
+        "text": "Em 2018, o total de pedidos que atrasaram foi 4078. Esse número representa todas as entregas com atraso registradas naquele ano, desconsiderando apenas os pedidos cancelados ou indisponíveis.\n\nColunas: pedidos_atrasados\nLinhas: 1\n4078"
+      },
+      {
+        "conversation": "avaliacoes",
+        "question": "Os clientes estão satisfeitos? Qual a nota média?",
+        "answered": true,
+        "right": true,
+        "cited": 2,
+        "checked": 2,
+        "latency_s": 1.3164828000008129,
+        "text": "A nota média de satisfação dos clientes é de 4,086386346822333. Esse valor mostra que, de forma geral, as avaliações são positivas.\n\nColunas: nota_media\nLinhas: 1\n4.086386346822333"
+      },
+      {
+        "conversation": "avaliacoes",
+        "question": "E a nota média dos pedidos que chegaram atrasados?",
+        "answered": true,
+        "right": true,
+        "cited": 2,
+        "checked": 2,
+        "latency_s": 1.353450199996587,
+        "text": "A nota média dos pedidos que chegaram atrasados foi de 2,270604826073331. Este valor responde diretamente à sua pergunta sobre a avaliação dessas entregas com atraso.\n\nColunas: nota_media\nLinhas: 1\n2.270604826073331"
+      },
+      {
+        "conversation": "estado_ticket",
+        "question": "Qual estado tem o maior ticket médio?",
+        "answered": true,
+        "right": true,
+        "cited": 2,
+        "checked": 0,
+        "latency_s": 49.645108299999265,
+        "text": "O estado com o maior ticket médio é o PB. Ele registrou um valor de 264,6393032015066.\n\nColunas: customer_state, ticket_medio\nLinhas: 1\nPB | 264.6393032015066"
+      }
+    ]
+  }
+]

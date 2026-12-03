@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "conversations": [
+    {
+      "id": "situacao",
+      "turns": [
+        {
+          "question": "Como está a situação da empresa?",
+          "sql": "SELECT sum(o.order_value), count(*) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable')"
+        },
+        {
+          "question": "E só em 2018?",
+          "sql": "SELECT sum(o.order_value), count(*) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND year(o.purchase_date) = 2018"
+        }
+      ]
+    },
+    {
+      "id": "receita",
+      "turns": [
+        {
+          "question": "Quanto a loja faturou em 2017?",
+          "sql": "SELECT sum(o.order_value) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND year(o.purchase_date) = 2017"
+        },
+        {
+          "question": "E qual foi o melhor mês desse ano, com quanto de receita?",
+          "sql": "SELECT sum(o.order_value) FROM marts.fct_orders o WHERE o.order_status NOT IN ('canceled', 'unavailable') AND year(o.purchase_date) = 2017 GROUP BY month(o.purchase_date) ORDER BY 1 DESC LIMIT 1"
+        }
+      ]
+    },
+    {
+      "id": "categorias",
+      "turns": [
+        {
+          "question": "Quais as 3 categorias que mais faturaram?",
+          "sql": "SELECT sum(i.price + i.freight_value) AS receita FROM marts.fct_order_items i JOIN marts.dim_product p USING (product_id) WHERE i.order_status NOT IN ('canceled', 'unavailable') GROUP BY p.category_name_pt ORDER BY 1 DESC LIMIT 3"
+        },
+        {
+          "question": "E quanto a primeira delas faturou em 2018?",
+          "sql": "SELECT sum(i.price + i.freight_value) FROM marts.fct_order_items i JOIN marts.dim_product p USING (product_id) JOIN marts.fct_orders o USING (order_id) WHERE i.order_status NOT IN ('canceled', 'unavailable') AND year(o.purchase_date) = 2018 AND p.category_name_pt = (SELECT p2.category_name_pt FROM marts.fct_order_items i2 JOIN marts.dim_product p2 USING (product_id) WHERE i2.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY sum(i2.price + i2.freight_value) DESC LIMIT 1)"
+        }
+      ]
+    },
+    {
+      "id": "entregas",
+      "turns": [
+        {
+          "question": "Como estão as entregas? Atrasam muito?",
+          "sql": "SELECT count(*) FILTER (WHERE is_late) / count(*) FROM marts.fct_orders WHERE delivered_to_customer_at IS NOT NULL"
+        },
+        {
+          "question": "E em 2018, quantos pedidos atrasaram?",
+          "sql": "SELECT count(*) FROM marts.fct_orders WHERE delivered_to_customer_at IS NOT NULL AND is_late AND year(purchase_date) = 2018"
+        }
+      ]
+    },
+    {
+      "id": "avaliacoes",
+      "turns": [
+        {
+          "question": "Os clientes estão satisfeitos? Qual a nota média?",
+          "sql": "SELECT avg(review_score) FROM marts.fct_orders WHERE review_score IS NOT NULL"
+        },
+        {
+          "question": "E a nota média dos pedidos que chegaram atrasados?",
+          "sql": "SELECT avg(review_score) FROM marts.fct_orders WHERE is_late AND review_score IS NOT NULL"
+        }
+      ]
+    },
+    {
+      "id": "estado_ticket",
+      "turns": [
+        {
+          "question": "Qual estado tem o maior ticket médio?",
+          "sql": "SELECT c.customer_state FROM marts.fct_orders o JOIN marts.dim_customer c USING (customer_id) WHERE o.order_status NOT IN ('canceled', 'unavailable') GROUP BY 1 ORDER BY sum(o.order_value) / count(*) DESC LIMIT 1"
+        }
+      ]
+    }
+  ]
+}
