@@ -1,18 +1,92 @@
-# Lumen — Plataforma de Dados + BI com Chat em SQL
+# Lumen — Plataforma de Dados + BI com Assistente de IA
 
-> Respostas sobre vendas, frete e satisfação em segundos, sem depender de alguém técnico.
+> Um gestor pergunta em português ("como foram as vendas em 2017?") e recebe a resposta em segundos, com números conferidos e o cálculo à vista, sem depender de alguém técnico.
 
 [![CI](https://github.com/centurioncassio/lumen/actions/workflows/ci.yml/badge.svg)](https://github.com/centurioncassio/lumen/actions/workflows/ci.yml)
 
-**Status:** 🚧 M1 — Fatia vertical. Acompanhe em [Issues](../../issues) e [Milestones](../../milestones).
+**Status:** M3 Vitrine. A demo pública está em preparação ([#61](../../issues/61)). Acompanhe em [Milestones](../../milestones).
 
-## Problema
-O gestor da Vertex Store (e-commerce fictício) depende de alguém técnico para responder perguntas de negócio. Os dados estão espalhados e sem tratamento.
+## Em 30 segundos
+- **Problema:** na Vertex Store (e-commerce fictício, com dados reais da Olist), qualquer pergunta de negócio depende de um analista. Os dados ficam espalhados em 9 tabelas brutas, sem garantia de qualidade.
+- **Solução, ponta a ponta:**
+  - pipeline reprodutível com um comando (download com checksum, DuckDB, modelo em estrela com dbt);
+  - checks de qualidade a cada execução;
+  - dashboard de KPIs;
+  - assistente de IA conversacional que responde com números das mesmas regras do dashboard.
+- **Confiança medida, não prometida:**
+  - toda resposta do chat passa por uma trava que bloqueia número sem fonte;
+  - o cálculo fica em "Ver como calculei";
+  - a qualidade do chat é medida num eval versionado.
+- **Stack:** Python 3.13 · uv · DuckDB · dbt · Streamlit · Gemini (plano gratuito) · pytest · mypy strict · ruff · GitHub Actions.
 
-## Solução (planejada)
-- Pipeline que ingere, valida e modela os dados de pedidos.
-- Dashboard de KPIs.
-- Chat em português que gera SQL, executa e explica o resultado, com o SQL sempre visível.
+| Dashboard | Assistente de IA |
+|---|---|
+| ![Dashboard de KPIs](docs/img/dashboard.png) | ![Resposta do assistente](docs/img/chat-resposta.png) |
+| ![Qualidade de dados](docs/img/qualidade.png) | ![Tela inicial do assistente](docs/img/chat-inicio.png) |
+
+## Arquitetura
+```mermaid
+flowchart LR
+    K[Kaggle / Olist<br/>9 CSVs] -->|download + SHA-256| R[(DuckDB<br/>raw)]
+    R -->|dbt: staging| S[(staging)]
+    S -->|dbt: marts + testes| M[(marts<br/>estrela)]
+    M --> Q[Relatório de<br/>qualidade]
+    M --> KP[lumen.kpis<br/>regras ADR-0010/0011]
+    KP --> D[Dashboard<br/>Streamlit]
+    KP --> T[Ferramentas<br/>do chat]
+    U((Gestor)) -->|pergunta| A[Assistente<br/>ChatAssistant]
+    A <-->|tool calling| L[LLM<br/>Gemini / gravações]
+    A --> T
+    T -->|SQL de reserva:<br/>só SELECT, read-only| M
+    A -->|trava: número<br/>sem fonte é barrado| U
+```
+- **Dados:** os marts ficam num arquivo DuckDB, sem servidor. No deploy, o app baixa o banco de uma GitHub Release fixada por checksum ([ADR-0009](docs/adr/0009-deploy.md)).
+- **Uma regra por KPI:** dashboard e chat usam as mesmas funções de `lumen.kpis`, o que evita dois números diferentes para a mesma pergunta.
+- **LLM trocável:** o código depende da interface `LLMProvider` (Gemini, Groq, offline e híbrido). Os testes não fazem chamada real.
+
+## Resultados medidos
+Todo número abaixo vem de um arquivo versionado neste repositório, com data.
+
+| O quê | Resultado | Fonte |
+|---|---|---|
+| Assistente novo × chat antigo (11 turnos, perguntas amplas e de acompanhamento) | resposta certa **82%** × 55%; números conferidos **98%** × 64% | [eval conversacional, 2026-12-03](evals/results/2026-12-03-conversational-gemini_gemini-3.5-flash-lite.json) |
+| Chat antigo, texto → SQL (42 perguntas com SQL de referência) | execution accuracy **88%**; SQL válida 100% | [eval v1, 2026-12-03](evals/results/2026-12-03-gemini_gemini-3.5-flash-lite.json) |
+| Qualidade dos marts (99.441 pedidos, 112.650 itens) | **0 falhas**; 10 OK, 3 atenção; dbt: 61 testes OK | [relatório de qualidade, 2026-12-03](docs/quality/2026-12-03.md) |
+| Atraso na entrega × nota do cliente | nota média **4,29** no prazo × **2,27** com atraso | [análise, 2026-12-03](docs/analysis/atraso-vs-nota.md) |
+
+Modelo: `gemini-3.5-flash-lite` (plano gratuito). A execução completa e a metodologia de cada eval estão em [Eval do chat](#eval-do-chat) e [Eval conversacional](#eval-conversacional-chat-novo--antigo).
+
+## Decisões
+Cada decisão relevante tem um ADR com opções, prós e contras ([índice](docs/adr/README.md)). As que mais definem o projeto:
+- [ADR-0004](docs/adr/0004-armazenamento-e-transformacao.md): DuckDB + dbt, um warehouse analítico em arquivo, testado e versionado.
+- [ADR-0007](docs/adr/0007-seguranca-chat-sql.md): o chat só lê; só SELECT, com limites de linhas e tempo; nenhum número inventado.
+- [ADR-0010](docs/adr/0010-definicao-de-receita.md) e [ADR-0011](docs/adr/0011-definicao-dos-kpis.md): uma definição escrita para cada KPI.
+- [ADR-0013](docs/adr/0013-llm-na-demo-publica.md): na demo, as perguntas de exemplo vêm das gravações; as perguntas livres usam a IA real, com limite por sessão.
+- [ADR-0014](docs/adr/0014-chat-conversacional.md): o assistente conversa e busca os números em ferramentas de KPI validadas. Motivo: num teste, o chat por SQL livre somou a receita duas vezes (fan-out).
+- [ADR-0012](docs/adr/0012-merge-autonomo-com-revisor.md): processo com agentes de IA. Uma issue por PR, CI verde e revisor independente antes do merge.
+
+## Limitações
+- **Dados estáticos:** Olist, de 2016 a 2018, com licença CC BY-NC-SA 4.0 (uso não comercial).
+- **O assistente erra:** acertou 82% das respostas no eval conversacional. Um erro medido: perguntas sem ferramenta própria caem na SQL de reserva, que pode usar outra definição. A trava bloqueia número sem fonte, mas não garante que a pergunta foi bem entendida.
+- **Evals pequenos:** 11 turnos e 42 perguntas, cada um com uma única execução. No mesmo dia, a resposta certa do assistente variou de 73% a 82% entre duas execuções.
+- **Plano gratuito do LLM:** 15 requisições por minuto (medido). Cada resposta usa de 2 a 4 chamadas, e no limite o chat espera o tempo pedido pelo provedor.
+- **Análise atraso × nota:** mede associação, não causalidade.
+- **Um usuário por vez:** sem login nem multiusuário, por escolha de escopo ([visão](docs/vision.md)).
+
+## Roadmap para produção
+O que ficou fora do escopo de portfólio ([visão](docs/vision.md)) e seria o próximo passo numa empresa:
+- **Ingestão incremental e agendada:** orquestrador (Dagster ou Airflow) no lugar do comando único, com alertas quando um check de qualidade falhar.
+- **Warehouse gerenciado:** o mesmo projeto dbt em BigQuery ou Snowflake, trocando só o adapter. Os KPIs continuam em SQL testado.
+- **Autenticação e permissões:** login (SSO) e acesso por papel aos dados do chat.
+- **LLM em produção:**
+  - plano pago com limite global e por usuário (hoje o limite é por sessão);
+  - monitoramento de custo e latência;
+  - registro das conversas para auditoria.
+- **Eval contínuo:**
+  - conjunto maior, com várias execuções por versão e intervalo de confiança;
+  - rodar a cada mudança de prompt ou modelo, barrando regressão no CI;
+  - juiz por LLM para avaliar o texto.
+- **Mais ferramentas de KPI:** cobrir as perguntas que hoje caem na SQL de reserva, a maior fonte de erro medida.
 
 ## Documentação
 - [Visão do produto](docs/vision.md)
@@ -24,7 +98,7 @@ O gestor da Vertex Store (e-commerce fictício) depende de alguém técnico para
 - Licença: **CC BY-NC-SA 4.0**, confirmada via API do Kaggle em 2026-12-02. Uso não comercial, com atribuição à Olist.
 - Os dados brutos não são versionados. O download é feito por script, e a integridade é conferida pelo SHA-256 em [`data/olist.sha256`](data/olist.sha256).
 
-## Desenvolvimento
+## Como rodar
 Pré-requisito: [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync                          # cria o ambiente e instala as dependências
@@ -80,18 +154,22 @@ uv run python -m lumen.quality
 - Configurada por `.env`: `LUMEN_LLM_PROVIDER` (`gemini`, `groq`, `offline` ou `hybrid`) e as chaves de cada provedor (ver `.env.example`).
 - **Modo offline:** `LUMEN_LLM_PROVIDER=offline` reproduz as respostas reais gravadas em `recordings/llm.json`, sem rede nem chave. Para gravar, rode com `LUMEN_LLM_RECORD=1`. A gravação depende do prompt (que inclui o esquema dos marts): se o esquema mudar, grave de novo.
 - **Modo híbrido (demo pública, ADR-0013):** `LUMEN_LLM_PROVIDER=hybrid` responde primeiro pelas gravações. Pergunta sem gravação vai ao Gemini (`GEMINI_API_KEY`/`GEMINI_MODEL`), até `LUMEN_DEMO_FREE_QUESTIONS` perguntas livres por sessão (padrão 5). Sem chave ou acima do limite, o chat avisa e sugere as perguntas de exemplo.
-- **Explicação e gráfico no chat:** uma segunda chamada recebe só a pergunta, a SQL e um resumo do resultado (até 20 linhas), nunca a base. Explicação que cite número ausente desse material é descartada. O gráfico aparece para série temporal (linha) ou categorias (barras) e é omitido para valor único.
+- **Explicação e gráfico no chat antigo:** uma segunda chamada recebe só a pergunta, a SQL e um resumo do resultado (até 20 linhas), nunca a base. Explicação que cite número ausente desse material é descartada. O gráfico aparece para série temporal (linha) ou categorias (barras) e é omitido para valor único.
 - **Cache:** a mesma pergunta ao mesmo provedor é respondida uma vez só (`data/llm_cache.json`, fora do git). Para desligar, use `LUMEN_LLM_CACHE=0`.
 - O código depende só da interface `LLMProvider` ([ADR-0006](docs/adr/0006-integracao-llm.md)). Os testes usam um provedor falso e não fazem chamada real.
 
-### Chat em SQL
-- Página "Chat" do app. Pergunta em português → SQL validada → execução limitada → tabela, com a SQL sempre visível.
+### Chat em SQL (versão anterior, mantida para comparação)
+- `lumen.chat.service.ChatService`: pergunta em português → SQL validada → execução limitada → tabela. Foi a tela do chat até o ADR-0014 e hoje é usado no eval como base de comparação.
 - Travas: [ADR-0007](docs/adr/0007-seguranca-chat-sql.md). Prompt versionado em `src/lumen/chat/prompts/`.
 
 ### Assistente conversacional (ADR-0014)
 - `lumen.chat.assistant.ChatAssistant` conversa em português simples e mantém o histórico da sessão. Para obter números, chama ferramentas (`lumen.chat.tools`) que usam as regras validadas de `lumen.kpis`: resumo do negócio, receita mensal, top categorias e receita por estado. A ferramenta `consultar_sql` (com as travas do ADR-0007) fica como reserva.
 - **Nenhum número inventado:** cada número da resposta precisa vir de uma ferramenta. Arredondar ("R$ 15,7 milhões"), truncar ("mais de") e mostrar taxas em % é aceito; somas e variações calculadas pelo modelo, não. A resposta que cita número sem fonte recebe um pedido de reescrita; se o erro persistir, o assistente diz que não conseguiu responder.
-- **Na tela (Chat):** conversa com histórico na sessão (botão "Nova conversa"), resposta em texto com fonte maior, gráfico só para série mensal, e as ferramentas e a SQL usadas num "Ver como calculei" recolhido. A SQL nunca aparece por padrão.
+- **Na tela (Chat):**
+  - tela inicial com a pergunta no centro e as perguntas de exemplo clicáveis;
+  - conversa com histórico na sessão ("Nova conversa" no menu) e sugestões de acompanhamento;
+  - gráfico só para série mensal;
+  - as ferramentas e a SQL usadas ficam num "Ver como calculei" recolhido. A SQL nunca aparece por padrão.
 - Limite medido do plano gratuito (`gemini-3.5-flash-lite`, 2026-12-03): **15 requisições por minuto**. Cada resposta usa de 2 a 4 chamadas.
 
 ### Eval do chat
