@@ -1,6 +1,6 @@
 # ADR-0002 — Fluxo Git: um PR por issue
 
-- **Status:** Aceito
+- **Status:** Aceito (regra de merge substituída por [ADR-0012](0012-merge-autonomo-com-revisor.md))
 - **Data:** 2026-12-02
 - **Decisor:** Responsável técnico
 - **Issue:** #1

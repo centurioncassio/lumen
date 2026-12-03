@@ -14,16 +14,16 @@ Se algo não estiver decidido num ADR aceito, **não decida**: abra uma *decisio
 ## 2. Papéis
 | Papel | Responsabilidade |
 |---|---|
-| Responsável técnico (humano) | Decide arquitetura, escopo e prioridade, e aprova os merges |
+| Responsável técnico (humano) | Decide arquitetura, escopo e prioridade; acionado só nos gatilhos de exceção ([ADR-0012](docs/adr/0012-merge-autonomo-com-revisor.md)) |
 | Arquiteto (agente) | Prepara decision requests, escreve ADRs e quebra o backlog em issues |
 | Implementador (agente) | Executa **uma issue por vez**, dentro do critério de aceite |
-| Revisor (agente) | Revisa o PR contra a issue, este arquivo e os ADRs |
+| Revisor (agente) | **Obrigatório** em PR de código. É outro agente (não o implementador), rodando Opus. Revisa o PR contra a issue, este arquivo, os ADRs **e a integração com a `main`** (contratos, paths, formatos) |
 
 ## 3. Fluxo de trabalho
 1. Pegue só issue com critério de aceite e dependências resolvidas.
 2. Implemente só o escopo da issue: sem refactor, extra ou "já que estou aqui".
 3. Verifique: os gates automáticos passam **e** o critério de aceite foi demonstrado (comando, saída, número).
-4. Branch `<nº-issue>-<slug>`, commits Conventional Commits, PR com template preenchido. Merge squash só com CI verde e aprovação do responsável técnico ([ADR-0002](docs/adr/0002-fluxo-git.md)). **Nunca commit direto na `main`.** Exceção ao aprovador: um PR que só registra um ADR já decidido pelo responsável técnico pode ser mergeado pelo agente.
+4. Branch `<nº-issue>-<slug>`, commits Conventional Commits, PR com template preenchido. **Nunca commit direto na `main`.** O agente faz o merge squash, sem pedir aprovação, quando **todas** valem ([ADR-0012](docs/adr/0012-merge-autonomo-com-revisor.md)): CI verde; revisor independente aprovou; critério de aceite demonstrado com evidência medida e mutações aplicadas; nenhum gatilho de exceção. **Gatilhos** (pare e abra um decision request, §4): decisão fora de ADR que muda contrato público, comportamento visível ou formato de dado; critério não demonstrado, mutação não aplicada, ou teste desativado/afrouxado; revisor reprovou e a correção não é óbvia; prova em ambiente real ou ação irreversível fora do repo; mudança de escopo, milestone ou ADR. Decisões menores ficam registradas no PR. Ao fechar o milestone, entregue **um** resumo (PRs mergeados, decisões menores, issues abertas). PR só de ADR já decidido: merge com CI verde.
 5. Achou bug ou pendência fora do escopo? Abra uma issue nova. Não corrija junto.
 
 ## 4. Protocolo de decisão
