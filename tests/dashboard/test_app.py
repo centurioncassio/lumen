@@ -181,9 +181,9 @@ def test_dashboard_app_imports_chat_and_llm_lazily() -> None:
     assert completed.returncode == 0, completed.stderr.decode()
 
 
-def test_page_css_loads_fonts_via_link_not_blocking_import() -> None:
+def test_page_css_imports_theme_fonts_inside_style_block() -> None:
     for theme in (DARK, LIGHT):
         css = page_css(theme)
-        assert "@import" not in css
-        assert '<link rel="preconnect"' in css
-        assert '<link rel="stylesheet"' in css
+        assert "<link" not in css
+        assert "@import url(" in css
+        assert "fonts.googleapis.com" in css
