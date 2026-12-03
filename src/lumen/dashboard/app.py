@@ -475,8 +475,9 @@ def _wait_message(seconds: float) -> str:
 
 
 def chat_page() -> None:
-    from lumen.chat.assistant import ChatAssistant
-    from lumen.llm.factory import ConfigurationError, build_provider
+    from lumen.chat.assistant import AssistantReply, ChatAssistant
+    from lumen.chat.demo import HybridChat
+    from lumen.llm.factory import ConfigurationError, build_hybrid, build_provider
     from lumen.llm.retry import notify_waits
 
     _header(
@@ -486,7 +487,23 @@ def chat_page() -> None:
         'em "Ver como calculei".',
     )
     try:
-        assistant = ChatAssistant(build_provider(), _connection(_db_key()))
+        hybrid = build_hybrid()
+        connection = _connection(_db_key())
+        if hybrid is None:
+            assistant = ChatAssistant(build_provider(), connection)
+
+            def respond(history: list["Message"], question: str) -> "AssistantReply":
+                return assistant.respond(history, question)
+        else:
+            demo = HybridChat(
+                connection, hybrid.offline, hybrid.real, hybrid.free_questions, EXAMPLE_QUESTIONS
+            )
+
+            def respond(history: list["Message"], question: str) -> "AssistantReply":
+                used: int = st.session_state.setdefault("chat_free_used", 0)
+                result = demo.respond(history, question, used)
+                st.session_state["chat_free_used"] = used + int(result.used_free_question)
+                return result.reply
     except ConfigurationError as error:
         st.error(f"Chat indisponível: {error}")
         chips = "".join(f'<span class="lm-chip">{escape(q)}</span>' for q in EXAMPLE_QUESTIONS)
@@ -527,7 +544,7 @@ def chat_page() -> None:
 
             try:
                 with notify_waits(show_wait):
-                    reply = assistant.respond(history, question)
+                    reply = respond(history, question)
             finally:
                 waiting.empty()
             _show_reply(reply.text, reply.runs)

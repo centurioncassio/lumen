@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 from lumen.llm.cache import CachingProvider
@@ -22,6 +23,7 @@ class ConfigurationError(Exception):
 def build_provider(env: Mapping[str, str] | None = None) -> LLMProvider:
     """Provider chosen by LUMEN_LLM_PROVIDER (gemini | groq | offline).
 
+    LUMEN_LLM_PROVIDER=hybrid is built by `build_hybrid`.
     Real providers are wrapped by the response cache (LUMEN_LLM_CACHE=0 disables it) and,
     with LUMEN_LLM_RECORD=1, record every completion (cached or not) for the offline mode.
     """
@@ -58,3 +60,35 @@ def _required(env: Mapping[str, str], key: str) -> str:
     if not value:
         raise ConfigurationError(f"{key} is not set; see .env.example")
     return value
+
+
+DEFAULT_FREE_QUESTIONS = 5
+
+
+@dataclass(frozen=True)
+class HybridProviders:
+    """Providers for the public demo's hybrid mode (ADR-0013)."""
+
+    offline: LLMProvider
+    # None when GEMINI_API_KEY/GEMINI_MODEL are not set: only recorded questions work.
+    real: LLMProvider | None
+    free_questions: int
+
+
+def build_hybrid(env: Mapping[str, str] | None = None) -> HybridProviders | None:
+    """With LUMEN_LLM_PROVIDER=hybrid, the recordings plus Gemini and the per-session limit
+    of free questions (LUMEN_DEMO_FREE_QUESTIONS); otherwise None."""
+    env = os.environ if env is None else env
+    if env.get("LUMEN_LLM_PROVIDER") != "hybrid":
+        return None
+    raw_limit = env.get("LUMEN_DEMO_FREE_QUESTIONS", "").strip() or str(DEFAULT_FREE_QUESTIONS)
+    if not raw_limit.isdigit():
+        raise ConfigurationError(
+            f"LUMEN_DEMO_FREE_QUESTIONS must be a non-negative integer, got {raw_limit!r}"
+        )
+    recordings = ResponseStore(Path(env.get("LUMEN_LLM_RECORDINGS", DEFAULT_RECORDINGS)))
+    try:
+        real: LLMProvider | None = build_provider({**env, "LUMEN_LLM_PROVIDER": "gemini"})
+    except ConfigurationError:
+        real = None
+    return HybridProviders(OfflineProvider(recordings), real, int(raw_limit))

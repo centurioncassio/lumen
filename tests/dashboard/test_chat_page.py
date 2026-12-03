@@ -5,10 +5,15 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+import lumen.llm.factory as factory
+
 
 @pytest.fixture
 def app_env(sample_marts_db: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("LUMEN_DUCKDB_PATH", str(sample_marts_db))
+    # The apps below replace factory functions in-process; restore them after each test.
+    monkeypatch.setattr(factory, "build_provider", factory.build_provider)
+    monkeypatch.setattr(factory, "build_hybrid", factory.build_hybrid)
     return sample_marts_db
 
 
@@ -69,3 +74,42 @@ def test_result_chart_line_with_dates_serializes() -> None:
     )
 
     assert chart.to_dict()["encoding"]["x"]["type"] == "temporal"
+
+
+@pytest.mark.usefixtures("app_env")
+def test_hybrid_mode_counts_free_questions_per_session(tmp_path: Path) -> None:
+    recordings = tmp_path / "llm.json"
+
+    def hybrid_chat(recordings: str) -> None:
+        import streamlit as st
+
+        import lumen.llm.factory as factory
+        from lumen.dashboard.app import chat_page
+        from lumen.llm.conversation import AssistantTurn
+        from lumen.llm.fake import FakeLLMProvider
+        from lumen.llm.offline import OfflineProvider
+        from lumen.llm.store import ResponseStore
+
+        if "fake" not in st.session_state:
+            st.session_state["fake"] = FakeLLMProvider(
+                turns=[AssistantTurn(text="Olá! Posso ajudar com os dados.")]
+            )
+        from pathlib import Path
+
+        offline = OfflineProvider(ResponseStore(Path(recordings)))
+        factory.build_hybrid = lambda env=None: factory.HybridProviders(
+            offline, st.session_state["fake"], 1
+        )
+        chat_page()
+
+    app = AppTest.from_function(hybrid_chat, args=(str(recordings),)).run(timeout=30)
+    assert not app.exception, app.exception
+    app.chat_input[0].set_value("Oi").run(timeout=30)
+    app.chat_input[0].set_value("Tudo bem?").run(timeout=30)
+
+    assert not app.exception, app.exception
+    texts = [m.value for m in app.markdown]
+    assert any("Posso ajudar" in t for t in texts)
+    assert any("1 perguntas livres" in t for t in texts)
+    assert len(app.session_state["fake"].conversations) == 1
+    assert app.session_state["chat_free_used"] == 1
