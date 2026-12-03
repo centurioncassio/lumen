@@ -1,6 +1,6 @@
 # ADR-0010 — Definição de receita para os KPIs
 
-- **Status:** Aceito (provisório, a confirmar pelo responsável técnico)
+- **Status:** Aceito (confirmado pelo responsável técnico em 2026-12-03)
 - **Data:** 2026-12-03
 - **Decisor:** Agente, por delegação noturna do responsável técnico
 - **Issue:** #23
