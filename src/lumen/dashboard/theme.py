@@ -23,7 +23,15 @@ class Theme:
     series: str
     series_soft: str
     shadow: str
+    status_good: str
+    status_warn: str
+    status_bad: str
 
+
+# Status colors are fixed across themes; each pill also carries its text label.
+STATUS_GOOD: Final = "#0aac23"
+STATUS_WARN: Final = "#fbb315"
+STATUS_BAD: Final = "#dc3c3d"
 
 DARK: Final = Theme(
     name="dark",
@@ -40,6 +48,9 @@ DARK: Final = Theme(
     series="#338ced",
     series_soft="rgba(51, 140, 237, 0.18)",
     shadow="0 0 0 1px rgba(255,255,255,0.02), 0 12px 40px rgba(0, 0, 0, 0.45)",
+    status_good=STATUS_GOOD,
+    status_warn=STATUS_WARN,
+    status_bad=STATUS_BAD,
 )
 
 LIGHT: Final = Theme(
@@ -57,6 +68,9 @@ LIGHT: Final = Theme(
     series="#257de0",
     series_soft="rgba(37, 125, 224, 0.14)",
     shadow="0 1px 2px rgba(15,23,42,0.04), 0 10px 30px rgba(15, 23, 42, 0.06)",
+    status_good=STATUS_GOOD,
+    status_warn=STATUS_WARN,
+    status_bad=STATUS_BAD,
 )
 
 FONT_URL: Final = (
@@ -189,6 +203,16 @@ h1, h2, h3 {{
 }}
 .lm-table td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
 .lm-table th.num {{ text-align: right; }}
+.lm-table-compact {{ font-size: 0.78rem; }}
+.lm-table-compact td {{ padding: clamp(0.15rem, 0.75vh, 0.55rem) 0.5rem; line-height: 1.25; }}
+.lm-table code {{ font-size: 0.75rem; }}
+.lm-pill {{
+  display: inline-block; padding: 0.02rem 0.5rem; border-radius: 999px; font-size: 0.66rem;
+  font-weight: 600; letter-spacing: 0.04em; border: 1px solid currentColor;
+}}
+.lm-pill-pass {{ color: {t.status_good}; }}
+.lm-pill-warn {{ color: {t.status_warn}; }}
+.lm-pill-fail {{ color: {t.status_bad}; }}
 .lm-bar {{ height: 4px; border-radius: 2px; background: var(--series); opacity: 0.85; }}
 
 [data-testid="stChatInput"] {{ background: transparent !important; }}

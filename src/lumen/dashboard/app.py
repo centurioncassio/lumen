@@ -2,6 +2,7 @@
 
 from datetime import date
 from html import escape
+from pathlib import Path
 
 import altair as alt
 import duckdb
@@ -23,6 +24,7 @@ from lumen.kpis.overview import Summary, revenue_by_state, summary, top_categori
 from lumen.kpis.period import Period
 from lumen.kpis.revenue import monthly_revenue
 from lumen.llm.factory import ConfigurationError, build_provider
+from lumen.quality.report import Status, build_report
 from lumen.settings import duckdb_path, open_readonly
 
 
@@ -46,6 +48,9 @@ def _period_filter(connection: duckdb.DuckDBPyConnection) -> Period:
         return Period(chosen[0], chosen[1])
     return Period(first, last)
 
+
+RUN_RESULTS = Path("transform/target/run_results.json")
+_QUALITY_LABEL = {Status.PASS: "OK", Status.WARN: "Atenção", Status.FAIL: "Falha"}
 
 EXAMPLE_QUESTIONS = (
     "Qual foi a receita de cada mês em 2017?",
@@ -255,6 +260,51 @@ def delay_review_page() -> None:
         )
 
 
+def quality_page() -> None:
+    report = build_report(_connection(), RUN_RESULTS)
+    _header(
+        "Qualidade de dados · a cada execução",
+        "Os dados são confiáveis?",
+        "Falha = regra que precisa ser zero. Atenção = particularidade conhecida da fonte, "
+        "mantida e documentada.",
+    )
+    dbt_hint = (
+        f"dbt: {report.dbt.passed} testes OK, {report.dbt.failed} falhas"
+        if report.dbt is not None
+        else "resultado do dbt indisponível"
+    )
+    _kpi_cards(
+        [
+            ("Checks OK", str(report.count(Status.PASS)), f"de {len(report.results)} checks"),
+            ("Atenção", str(report.count(Status.WARN)), "particularidades da fonte"),
+            ("Falhas", str(report.count(Status.FAIL)), dbt_hint),
+            (
+                "Período",
+                f"{report.first_purchase:%m/%Y} a {report.last_purchase:%m/%Y}",
+                "datas de compra",
+            ),
+        ]
+    )
+    rows = "".join(
+        f"<tr><td><span class='lm-pill lm-pill-{r.status.value}'>"
+        f"{_QUALITY_LABEL[r.status]}</span></td>"
+        f"<td>{escape(r.check.category)}</td><td>{escape(r.check.name)}</td>"
+        f"<td class='num'>{integer(r.bad_rows)}</td><td class='num'>{integer(r.total)}</td>"
+        f"<td class='num'>{percent(r.bad_rows / r.total, 2) if r.total else '—'}</td></tr>"
+        for r in report.results
+    )
+    with st.container(key="panel-full-quality"):
+        st.html(
+            '<div class="lm-chart-title">Checks sobre os marts</div>'
+            '<div class="lm-chart-sub">completude, unicidade, integridade e validade; '
+            "mesmo relatório de <code>uv run python -m lumen.quality</code></div>"
+            '<table class="lm-table lm-table-compact"><thead><tr><th>Status</th>'
+            '<th>Categoria</th><th>Check</th><th class="num">Linhas afetadas</th>'
+            '<th class="num">Verificadas</th><th class="num">%</th></tr></thead>'
+            f"<tbody>{rows}</tbody></table>"
+        )
+
+
 def _show_answer(answer: ChatAnswer) -> None:
     if answer.status is AnswerStatus.CLARIFY:
         st.info(f"Preciso de um esclarecimento: {answer.message}")
@@ -310,6 +360,7 @@ def render() -> None:
         [
             st.Page(dashboard_page, title="Dashboard", url_path="dashboard", default=True),
             st.Page(delay_review_page, title="Atraso vs. nota", url_path="atraso-nota"),
+            st.Page(quality_page, title="Qualidade", url_path="qualidade"),
             st.Page(chat_page, title="Chat", url_path="chat"),
         ]
     )
