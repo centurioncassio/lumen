@@ -282,6 +282,8 @@ h1, h2, h3 {{
   margin-top: 0.15rem;
 }}
 .lm-header-right {{
+  flex: 1 1 320px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -423,18 +425,21 @@ h1, h2, h3 {{
   border-color: var(--border-strong) !important;
 }}
 [class*="st-key-panel-half"] {{
-  height: clamp(305px, calc((100vh - 300px) / 2), 430px) !important;
-  min-height: 305px;
+  height: min(calc((100vh - 300px) / 2), 430px) !important;
+  min-height: 0;
   flex: 0 0 auto !important;
   box-sizing: border-box;
 }}
 [class*="st-key-panel-full"] {{
-  min-height: clamp(430px, calc(100vh - 290px), 680px);
+  height: min(calc(100vh - 250px), 720px) !important;
+  min-height: 0;
+  flex: 0 0 auto !important;
+  overflow-y: auto;
   box-sizing: border-box;
 }}
 [class*="st-key-panel-chart-full"] {{
-  height: clamp(430px, calc(100vh - 290px), 660px) !important;
-  min-height: 430px;
+  height: min(calc(100vh - 250px), 720px) !important;
+  min-height: 0;
   flex: 0 0 auto !important;
   box-sizing: border-box;
 }}
@@ -460,7 +465,7 @@ h1, h2, h3 {{
   white-space: nowrap;
 }}
 .lm-table td {{
-  padding: 0.62rem 0.65rem;
+  padding: 0.62rem 0.5rem;
   border-bottom: 1px solid var(--border);
   color: var(--text);
   line-height: 1.35;
@@ -468,6 +473,7 @@ h1, h2, h3 {{
 .lm-table tbody tr:hover {{
   background: var(--surface-elevated);
 }}
+.lm-table td:first-child {{ white-space: nowrap; }}
 .lm-table td.num {{
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -475,7 +481,8 @@ h1, h2, h3 {{
 }}
 .lm-table th.num {{ text-align: right; }}
 .lm-table-compact {{ font-size: 0.88rem; }}
-.lm-table-compact td {{ padding: 0.5rem 0.6rem; }}
+.lm-table-compact td {{ padding: clamp(0.12rem, 0.6vh, 0.5rem) 0.6rem; line-height: 1.2; }}
+.lm-table-compact .lm-pill {{ padding: 0.1rem 0.6rem; }}
 .lm-table code, .lm-chart-sub code {{
   font-family: {MONO_FONT};
   font-size: 0.84rem;
@@ -496,7 +503,7 @@ h1, h2, h3 {{
 }}
 .lm-share-track {{
   display: block;
-  width: 58px;
+  width: clamp(28px, 3vw, 58px);
   height: 7px;
   border-radius: 999px;
   background: var(--border);

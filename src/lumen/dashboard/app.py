@@ -306,20 +306,20 @@ def delay_review_page() -> None:
             (
                 "Base",
                 integer(result.orders),
-                f"pedidos; {integer(result.excluded_undelivered)} sem entrega fora",
+                f"pedidos; {integer(result.excluded_undelivered)} não entregues excluídos",
             ),
         ],
         tones=["good", "bad", "bad", "secondary"],
     )
 
-    left, right = st.columns([3, 2])
+    left, right = st.columns([5, 4])
     with left:
         _panel(
             "panel-chart-full-bands",
             "Nota média por faixa de atraso",
             "escala de 1 a 5 · traço vertical = IC 95% · linha tracejada = nota no prazo",
             ranked_bars(
-                [b.label for b in result.bands],
+                [b.label.removesuffix(" de atraso") for b in result.bands],
                 [b.mean_score for b in result.bands],
                 [decimal(b.mean_score) for b in result.bands],
                 theme,
