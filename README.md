@@ -32,6 +32,17 @@ uv run pre-commit install        # ativa os checks antes de cada commit
 uv run pytest                    # roda os testes
 ```
 
+### Do zero, com um comando
+Pré-requisitos: [uv](https://docs.astral.sh/uv/) e um token do Kaggle (kaggle.com → Settings → API → Create New Token).
+```bash
+git clone https://github.com/centurioncassio/lumen.git && cd lumen
+cp .env.example .env               # preencha KAGGLE_API_TOKEN (e GEMINI_* para o chat)
+uv sync
+uv run python -m lumen.pipeline    # ingestão → dbt build → relatório de qualidade
+uv run streamlit run streamlit_app.py
+```
+O pipeline para na primeira etapa que falhar (código de saída 1). As seções abaixo detalham cada etapa.
+
 ### Ingestão dos dados
 1. Gere um token em kaggle.com → Settings → API → Create New Token.
 2. Copie `.env.example` para `.env` e preencha `KAGGLE_API_TOKEN`.
