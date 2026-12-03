@@ -171,6 +171,9 @@ html, body, .stApp {{
 [data-testid="stMainBlockContainer"] {{
   max-width: 100% !important;
   min-height: 100vh;
+  /* Flex child of the scroll area: without this it shrinks to min-height and long chats
+     overflow under the sticky question box. */
+  flex-shrink: 0 !important;
   padding: 1.35rem 2.1rem 1.4rem !important;
 }}
 
@@ -592,8 +595,9 @@ h1, h2, h3 {{
   border-radius: 16px !important;
   box-shadow: var(--shadow);
 }}
-[data-testid="stBottomBlockContainer"],
-[data-testid="stBottom"] > div {{ background: transparent !important; }}
+[data-testid="stBottomBlockContainer"] {{ background: transparent !important; }}
+/* The sticky question box is opaque, so messages scrolling past it never show through. */
+[data-testid="stBottom"] > div {{ background: var(--bg) !important; }}
 /* Chat page: centered reading column, like a commercial assistant. */
 .st-key-lm-chat, .st-key-lm-chat-new, .st-key-lm-welcome {{
   max-width: 820px;
