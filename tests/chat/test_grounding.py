@@ -1,6 +1,7 @@
 """Grounding of conversational numbers: rounding, scale words and % allowed; math is not."""
 
 import json
+from decimal import Decimal
 
 import pytest
 
@@ -50,3 +51,11 @@ def test_grounded(text: str) -> None:
 )
 def test_ungrounded(text: str, bad: str) -> None:
     assert bad in ungrounded_numbers(text, SOURCES)
+
+
+def test_dot_decimal_with_many_places_is_not_read_as_thousands() -> None:
+    """ "4.086386" is a decimal written with a dot, not 4086 followed by digits."""
+    sources = source_numbers([json.dumps({"nota": 4.086386346822333})], [])
+
+    assert ungrounded_numbers("A nota foi 4.086386346822333.", sources) == []
+    assert ungrounded_numbers("A receita foi 1.234,56.", {Decimal("1234.56")}) == []

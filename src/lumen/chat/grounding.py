@@ -26,7 +26,7 @@ _SCALES: Final = {
     "bilhões": Decimal(10) ** 9,
 }
 _NUMBER = re.compile(
-    r"(?<![\w.,])(-?)(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)"
+    r"(?<![\w.,])(-?)(\d{1,3}(?:\.\d{3})+(?!\d)(?:,\d+)?|\d+(?:[.,]\d+)?)"
     r"(?:\s*(%|por\s*cento)|\s+(mil|mi|milh[ãa]o|milh[õo]es|bi|bilh[ãa]o|bilh[õo]es)\b)?",
     re.IGNORECASE,
 )
@@ -101,12 +101,18 @@ def _matches(value: Decimal, places: int, candidates: set[Decimal], before: str)
 
 def ungrounded_numbers(text: str, sources: set[Decimal]) -> list[str]:
     """Numbers in `text` that cannot be traced to `sources`, as written."""
-    bad: list[str] = []
+    return [number for number, grounded in cited_numbers(text, sources) if not grounded]
+
+
+def cited_numbers(text: str, sources: set[Decimal]) -> list[tuple[str, bool]]:
+    """Each number in `text` (small integers excluded), as written, and whether it can be
+    traced to `sources`."""
+    cited: list[tuple[str, bool]] = []
     for match in _NUMBER.finditer(text):
         sign, token, percent, scale = match.groups()
         parsed = _parse(sign, token)
         if parsed is None:
-            bad.append(match.group(0))
+            cited.append((match.group(0), False))
             continue
         value, places = parsed
         if percent:
@@ -119,6 +125,5 @@ def ungrounded_numbers(text: str, sources: set[Decimal]) -> list[str]:
                 continue
             candidates = sources
         before = text[max(0, match.start() - 25) : match.start()]
-        if not _matches(value, places, candidates, before):
-            bad.append(match.group(0).strip())
-    return bad
+        cited.append((match.group(0).strip(), _matches(value, places, candidates, before)))
+    return cited
