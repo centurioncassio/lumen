@@ -6,6 +6,7 @@ only then is moved into place: a bad or partial download never becomes the datab
 
 import json
 import os
+import tempfile
 import urllib.request
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -73,13 +74,20 @@ def ensure_database(
         release, env.get("LUMEN_RELEASE_REPO", DEFAULT_REPO), env.get("GITHUB_TOKEN"), fetch
     )
     path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(path.name + ".part")
-    partial.write_bytes(data)
-    actual = sha256_of(partial)
-    if actual != release.sha256:
-        partial.unlink()
-        raise ChecksumError(
-            f"{release.asset}: expected sha256 {release.sha256}, got {actual}; not opened"
-        )
-    partial.replace(path)
+    # A unique temporary file per call: concurrent cold starts never share a partial file.
+    with tempfile.NamedTemporaryFile(
+        dir=path.parent, prefix=path.name + ".", suffix=".part", delete=False
+    ) as handle:
+        partial = Path(handle.name)
+    try:
+        partial.write_bytes(data)
+        actual = sha256_of(partial)
+        if actual != release.sha256:
+            raise ChecksumError(
+                f"{release.asset}: expected sha256 {release.sha256}, got {actual}; not opened"
+            )
+        partial.replace(path)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
     return True

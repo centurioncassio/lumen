@@ -54,6 +54,19 @@ def test_wrong_checksum_raises_and_leaves_no_database(tmp_path: Path, pin: Path)
     assert list(tmp_path.glob("*.part")) == []
 
 
+def test_write_failure_leaves_no_partial_file(
+    tmp_path: Path, pin: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def disk_full(self: Path, data: bytes) -> int:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "write_bytes", disk_full)
+
+    with pytest.raises(OSError, match="disk full"):
+        ensure_database(tmp_path / "lumen.duckdb", pin_path=pin, env={}, fetch=_Stub(PAYLOAD))
+    assert list(tmp_path.iterdir()) == [pin]
+
+
 def test_existing_database_is_not_downloaded(tmp_path: Path, pin: Path) -> None:
     target = tmp_path / "lumen.duckdb"
     target.write_bytes(b"local")
