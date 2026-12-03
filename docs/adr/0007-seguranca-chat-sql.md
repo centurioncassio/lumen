@@ -1,6 +1,6 @@
 # ADR-0007 — Segurança do chat em SQL
 
-- **Status:** Aceito
+- **Status:** Aceito (regra "SQL sempre visível" alterada pelo [ADR-0014](0014-chat-conversacional.md))
 - **Data:** 2026-12-02
 - **Decisor:** Responsável técnico
 - **Issue:** #6
