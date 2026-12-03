@@ -49,7 +49,7 @@ uv run dbt build --project-dir transform --profiles-dir transform
 uv run streamlit run streamlit_app.py
 ```
 - Lê os marts de `data/lumen.duckdb` em modo só leitura.
-- KPIs: receita, pedidos, ticket médio, % de entregas atrasadas, nota média, top categorias e receita por estado, com filtro de período na barra lateral.
+- KPIs: receita, pedidos, ticket médio, % de entregas atrasadas, nota média, top categorias e receita por estado, com filtro de período e alternância de tema claro/escuro (padrão escuro) na barra lateral. Cada aba cabe inteira na tela.
 - Definições: receita no [ADR-0010](docs/adr/0010-definicao-de-receita.md), demais KPIs no [ADR-0011](docs/adr/0011-definicao-dos-kpis.md).
 
 ### Análise: atraso × nota
