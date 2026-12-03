@@ -17,6 +17,7 @@ class Summary:
     orders: int
     average_ticket: Decimal | None
     delivered: int
+    late: int
     late_rate: float | None
     reviewed: int
     average_review: float | None
@@ -53,6 +54,7 @@ def summary(connection: duckdb.DuckDBPyConnection, period: Period = ALL_TIME) ->
         orders=int(orders),
         average_ticket=(revenue / orders).quantize(Decimal("0.01")) if orders else None,
         delivered=int(delivered),
+        late=int(late),
         late_rate=late / delivered if delivered else None,
         reviewed=int(reviewed),
         average_review=float(average_review) if average_review is not None else None,

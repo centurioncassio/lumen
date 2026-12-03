@@ -37,6 +37,7 @@ def test_summary_tool_matches_kpis(tools: ChatTools, connection: duckdb.DuckDBPy
     assert out["receita"] == float(expected.revenue)
     assert out["pedidos"] == expected.orders
     assert out["ticket_medio"] == float(expected.average_ticket or 0)
+    assert out["pedidos_atrasados"] == expected.late
 
 
 def test_period_and_limit_are_applied(tools: ChatTools) -> None:

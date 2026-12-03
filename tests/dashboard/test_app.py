@@ -58,6 +58,7 @@ def test_dashboard_cards_format_numbers_in_pt_br() -> None:
         orders=98207,
         average_ticket=Decimal("160.23"),
         delivered=96476,
+        late=6535,
         late_rate=0.0677,
         reviewed=98673,
         average_review=4.0864,

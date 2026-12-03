@@ -76,7 +76,8 @@ class ChatTools:
             ToolSpec(
                 "resumo_do_negocio",
                 "Indicadores principais do período: receita, pedidos, ticket médio, pedidos "
-                "entregues, taxa de atraso (%) e nota média. Use para visão geral da empresa.",
+                "entregues, pedidos atrasados, taxa de atraso (%) e nota média. Use para visão "
+                "geral da empresa.",
                 {"type": "object", "properties": _PERIOD_PROPS},
             ),
             ToolSpec(
@@ -142,6 +143,7 @@ class ChatTools:
             "pedidos": s.orders,
             "ticket_medio": _money(s.average_ticket),
             "pedidos_entregues": s.delivered,
+            "pedidos_atrasados": s.late,
             "taxa_atraso_pct": round(s.late_rate * 100, 2) if s.late_rate is not None else None,
             "avaliacoes": s.reviewed,
             "nota_media": round(s.average_review, 2) if s.average_review is not None else None,
