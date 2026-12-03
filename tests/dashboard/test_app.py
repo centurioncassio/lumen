@@ -13,6 +13,7 @@ from lumen.dashboard.charts import brl, integer
 from lumen.dashboard.theme import DARK, LIGHT
 from lumen.kpis.overview import Summary, summary
 from lumen.kpis.period import Period
+from lumen.quality.report import CHECKS
 from lumen.settings import open_readonly
 
 ENTRY_POINT = Path(__file__).parents[2] / "streamlit_app.py"
@@ -100,6 +101,20 @@ def test_delay_review_page_shows_comparison() -> None:
     html = _html(app)
     assert all(label in html for label in ("Nota no prazo", "Nota com atraso", "Diferença"))
     assert "IC 95%" in html
+
+
+@pytest.mark.usefixtures("app_env")
+def test_quality_page_lists_every_check() -> None:
+    def page_only() -> None:
+        from lumen.dashboard.app import quality_page
+
+        quality_page()
+
+    app = AppTest.from_function(page_only).run(timeout=30)
+
+    assert not app.exception
+    html = _html(app)
+    assert all(check.name in html for check in CHECKS)
 
 
 @pytest.mark.usefixtures("app_env")
