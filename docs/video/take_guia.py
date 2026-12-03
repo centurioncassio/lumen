@@ -55,7 +55,7 @@ min-width:190px}
 <div class="brand"><span class="dot"></span>LUMEN</div>
 <div class="sub">Pergunte aos dados em português. Números auditáveis.</div>
 <div class="stats">
-<div class="stat"><div class="n">82%</div><div class="l">acerto do chat (eval v1)</div></div>
+<div class="stat"><div class="n">82%</div><div class="l">acerto do chat atual</div></div>
 <div class="stat"><div class="n">55%</div><div class="l">versão anterior</div></div>
 <div class="stat"><div class="n">13</div><div class="l">checks de qualidade</div></div>
 </div>
