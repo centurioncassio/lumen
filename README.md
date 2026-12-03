@@ -199,6 +199,13 @@ uv run python -m lumen.quality
 | 2026-12-03 | novo | gemini:gemini-3.5-flash-lite | 11 | 82% | 98% | 0% | 6.8 s |
 | 2026-12-03 | antigo | gemini:gemini-3.5-flash-lite | 11 | 55% | 64% | 9% | 10.0 s |
 
+### Deploy da demo (Streamlit Community Cloud)
+1. Em [share.streamlit.io](https://share.streamlit.io), crie o app a partir deste repositório, com branch `main` e arquivo `streamlit_app.py`.
+2. Em "Advanced settings", escolha **Python 3.13** (o projeto exige `>=3.13`). As dependências vêm do `uv.lock`.
+3. Em "Secrets", cole [`deploy/streamlit_secrets.example.toml`](deploy/streamlit_secrets.example.toml) preenchido. O app copia os secrets para variáveis de ambiente, as mesmas do `.env`.
+4. Repositório privado: o app nasce privado. Para a demo pública, use Settings → Sharing → "This app is public".
+- Na primeira visita, o app baixa o banco de marts da release fixada e confere o checksum (ver abaixo). As perguntas de exemplo respondem pelas gravações, sem gastar cota.
+
 ### Release do banco de marts (demo)
 - `uv run python -m lumen.release <tag> --publish` exporta só o schema `marts` para `dist/lumen_marts.duckdb` (sem raw nem staging) e publica o arquivo como asset da GitHub Release `<tag>` ([ADR-0009](docs/adr/0009-deploy.md)).
 - O checksum fica fixado em [`deploy/marts_release.json`](deploy/marts_release.json), que é versionado. Sem `--publish`, o comando só gera o arquivo e atualiza o pin.
