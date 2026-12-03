@@ -4,13 +4,13 @@ from collections.abc import Sequence
 from datetime import date
 from html import escape
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import altair as alt
 import duckdb
 import streamlit as st
 
 from lumen.analysis.delay_review import DelayReviewResult, analyze
-from lumen.chat.service import AnswerStatus, ChatAnswer, ChatService
 from lumen.dashboard.charts import (
     brl,
     brl_compact,
@@ -23,27 +23,62 @@ from lumen.dashboard.charts import (
     ranked_bars,
 )
 from lumen.dashboard.theme import DARK, LIGHT, Theme, page_css
-from lumen.kpis.overview import Summary, revenue_by_state, summary, top_categories
+from lumen.kpis.overview import GroupRevenue, Summary, revenue_by_state, summary, top_categories
 from lumen.kpis.period import Period
-from lumen.kpis.revenue import monthly_revenue
-from lumen.llm.factory import ConfigurationError, build_provider
-from lumen.quality.report import Status, build_report
+from lumen.kpis.revenue import MonthlyRevenue, monthly_revenue
+from lumen.quality.report import QualityReport, Status, build_report
 from lumen.settings import duckdb_path, open_readonly
+
+if TYPE_CHECKING:
+    from lumen.chat.service import ChatAnswer
+
+
+def _db_key() -> str:
+    return str(duckdb_path())
 
 
 @st.cache_resource
-def _connection() -> duckdb.DuckDBPyConnection:
-    return open_readonly(duckdb_path())
+def _connection(db_path: str) -> duckdb.DuckDBPyConnection:
+    return open_readonly(Path(db_path))
 
 
-def _data_bounds(connection: duckdb.DuckDBPyConnection) -> tuple[date, date]:
-    row = connection.execute("SELECT min(date_day), max(date_day) FROM marts.dim_date").fetchone()
+@st.cache_data(show_spinner=False)
+def _data_bounds(db_path: str) -> tuple[date, date]:
+    row = (
+        _connection(db_path)
+        .execute("SELECT min(date_day), max(date_day) FROM marts.dim_date")
+        .fetchone()
+    )
     assert row is not None
     return row[0], row[1]
 
 
-def _period_filter(connection: duckdb.DuckDBPyConnection) -> Period:
-    first, last = _data_bounds(connection)
+@st.cache_data(show_spinner=False)
+def _dashboard_snapshot(
+    db_path: str, start: date | None, end: date | None
+) -> tuple[Summary, list[MonthlyRevenue], list[GroupRevenue], list[GroupRevenue]]:
+    connection = _connection(db_path)
+    period = Period(start, end)
+    return (
+        summary(connection, period),
+        monthly_revenue(connection, period),
+        top_categories(connection, period),
+        revenue_by_state(connection, period),
+    )
+
+
+@st.cache_data(show_spinner=False)
+def _delay_review_result(db_path: str) -> DelayReviewResult:
+    return analyze(_connection(db_path))
+
+
+@st.cache_data(show_spinner=False)
+def _quality_report(db_path: str, run_results_path: str) -> QualityReport:
+    return build_report(_connection(db_path), Path(run_results_path))
+
+
+def _period_filter(db_path: str) -> Period:
+    first, last = _data_bounds(db_path)
     chosen = st.sidebar.date_input(
         "Período (data da compra)", value=(first, last), min_value=first, max_value=last
     )
@@ -150,9 +185,9 @@ def _delay_band_colors(count: int, theme: Theme) -> list[str]:
 
 def dashboard_page() -> None:
     theme = _theme()
-    connection = _connection()
-    period = _period_filter(connection)
-    kpis = summary(connection, period)
+    db_path = _db_key()
+    period = _period_filter(db_path)
+    kpis, monthly, categories, states = _dashboard_snapshot(db_path, period.start, period.end)
 
     period_badge = f"{period.start:%d/%m/%Y} a {period.end:%d/%m/%Y}"
     _header(
@@ -164,7 +199,6 @@ def dashboard_page() -> None:
     )
     _kpi_cards(dashboard_cards(kpis), tones=_dashboard_tones(kpis))
 
-    monthly = monthly_revenue(connection, period)
     months = [r.month for r in monthly]
     revenues = [float(r.revenue) for r in monthly]
     order_counts = [r.orders for r in monthly]
@@ -197,7 +231,6 @@ def dashboard_page() -> None:
             stat=ord_stat,
         )
 
-    categories = top_categories(connection, period)
     cat_stat = f"Líder: {categories[0].name.replace('_', ' ')}" if categories else ""
     with bottom[0]:
         _panel(
@@ -217,7 +250,6 @@ def dashboard_page() -> None:
             stat=cat_stat,
         )
 
-    states = revenue_by_state(connection, period)
     state_stat = f"Líder: {states[0].name} ({brl_compact(states[0].revenue)})" if states else ""
     with bottom[1]:
         _panel(
@@ -252,7 +284,7 @@ def _delay_insights(result: DelayReviewResult) -> str:
 
 def delay_review_page() -> None:
     theme = _theme()
-    result = analyze(_connection())
+    result = _delay_review_result(_db_key())
     c = result.comparison
     band_colors = _delay_band_colors(len(result.bands), theme)
 
@@ -325,7 +357,7 @@ def delay_review_page() -> None:
 
 
 def quality_page() -> None:
-    report = build_report(_connection(), RUN_RESULTS)
+    report = _quality_report(_db_key(), str(RUN_RESULTS))
     _header(
         "Qualidade de dados · a cada execução",
         "Os dados são confiáveis?",
@@ -379,7 +411,9 @@ def quality_page() -> None:
         )
 
 
-def _show_answer(answer: ChatAnswer) -> None:
+def _show_answer(answer: "ChatAnswer") -> None:
+    from lumen.chat.service import AnswerStatus
+
     if answer.status is AnswerStatus.CLARIFY:
         st.info(f"Preciso de um esclarecimento: {answer.message}")
         return
@@ -398,13 +432,16 @@ def _show_answer(answer: ChatAnswer) -> None:
 
 
 def chat_page() -> None:
+    from lumen.chat.service import ChatService
+    from lumen.llm.factory import ConfigurationError, build_provider
+
     _header(
         "Chat · SQL visível",
         "Pergunte aos dados",
         "A SQL gerada fica sempre visível. Se eu não conseguir, digo que não consegui.",
     )
     try:
-        service = ChatService(build_provider(), _connection())
+        service = ChatService(build_provider(), _connection(_db_key()))
     except ConfigurationError as error:
         st.error(f"Chat indisponível: {error}")
         chips = "".join(f'<span class="lm-chip">{escape(q)}</span>' for q in EXAMPLE_QUESTIONS)
