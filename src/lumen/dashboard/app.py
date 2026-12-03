@@ -696,8 +696,11 @@ def render() -> None:
     st.set_page_config(page_title="Lumen — Vertex Store", layout="wide")
     st.sidebar.html(
         '<div class="lm-brand">'
-        '<div class="lm-brand-name"><span class="lm-brand-dot"></span>LUMEN</div>'
-        '<div class="lm-brand-sub">Vertex Store · Inteligência</div>'
+        '<div class="lm-brand-name">'
+        '<span class="lm-brand-mark"><span class="lm-brand-core"></span></span>'
+        '<span class="lm-brand-word">LUMEN</span></div>'
+        '<div class="lm-brand-sub"><span class="lm-brand-company">Vertex Store</span>'
+        "<span>Inteligência</span></div>"
         "</div>"
     )
     with st.sidebar.container(key="lm-theme-toggle"):
