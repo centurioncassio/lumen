@@ -1,7 +1,9 @@
 """Lumen Streamlit app: KPI dashboard and SQL chat pages."""
 
 import json
-from collections.abc import Sequence
+import re
+import time
+from collections.abc import Iterator, Sequence
 from datetime import date
 from html import escape
 from pathlib import Path
@@ -474,18 +476,100 @@ def _wait_message(seconds: float) -> str:
     )
 
 
+ASSISTANT_AVATAR = ":material/auto_awesome:"
+SUGGESTIONS = (
+    (":material/trending_up:", "Receita mês a mês", EXAMPLE_QUESTIONS[0]),
+    (":material/category:", "Categorias campeãs", EXAMPLE_QUESTIONS[1]),
+    (":material/map:", "Ticket por estado", EXAMPLE_QUESTIONS[2]),
+    (":material/local_shipping:", "Atrasos de entrega", EXAMPLE_QUESTIONS[3]),
+)
+# Follow-up questions offered after an answer, by the last tool it used.
+FOLLOW_UPS = {
+    "resumo_do_negocio": ("Quais categorias mais faturaram?", "Como estão as entregas?"),
+    "receita_mensal": ("Qual foi o melhor mês?", "Quais categorias mais faturaram?"),
+    "top_categorias": ("Qual a receita de cada mês?", "Quais estados mais compram?"),
+    "receita_por_estado": ("E qual estado tem o maior ticket médio?", "Me dá um resumo geral"),
+}
+DEFAULT_FOLLOW_UPS = ("Me dá um resumo geral da empresa", "Como estão as entregas?")
+_TYPING_DELAY_S = 0.012
+CHAT_PLACEHOLDER = "Pergunte sobre vendas, entregas, categorias, clientes..."
+
+
+def _ask(question: str) -> None:
+    st.session_state["chat_pending"] = question
+
+
+def _new_conversation() -> None:
+    st.session_state["chat_log"] = []
+    st.session_state["chat_history"] = []
+
+
+def _typing(text: str) -> Iterator[str]:
+    """Reveal the answer word by word, like a streamed LLM reply."""
+    for word in re.split(r"(\s+)", text):
+        yield word
+        if word.strip():
+            time.sleep(_TYPING_DELAY_S)
+
+
+def _welcome(free_left: int | None) -> str | None:
+    """Empty state: greeting and the question box at the center, suggestions below it."""
+    note = (
+        f"Nesta demo: {free_left} perguntas livres; as sugestões são sempre gratuitas."
+        if free_left is not None
+        else "Pergunte em português, do seu jeito. Os números vêm dos indicadores validados."
+    )
+    with st.container(key="lm-welcome"):
+        st.html(
+            "<div class='lm-hero'><div class='lm-hero-orb'></div>"
+            "<div class='lm-hero-title'>Em que posso ajudar com os dados hoje?</div>"
+            f"<div class='lm-hero-sub'>{escape(note)}</div></div>"
+        )
+        typed = st.chat_input(CHAT_PLACEHOLDER, key="chat_input_welcome")
+        with st.container(key="lm-suggestions"):
+            for i, (icon, _title, question) in enumerate(SUGGESTIONS):
+                st.button(
+                    question,
+                    key=f"suggestion_{i}",
+                    icon=icon,
+                    on_click=_ask,
+                    args=(question,),
+                    type="tertiary",
+                )
+    return typed
+
+
+def _core(question: str) -> str:
+    return question.lower().removeprefix("e ").strip(" ?")
+
+
+def _follow_ups(runs: list["ToolRun"], asked: str) -> None:
+    """Next questions to offer, skipping one the user just asked."""
+    last = runs[-1].call.name if runs else ""
+    options = [q for q in FOLLOW_UPS.get(last, DEFAULT_FOLLOW_UPS) if _core(q) not in asked.lower()]
+    with st.container(key="lm-follow-ups", horizontal=True):
+        for i, question in enumerate(options):
+            st.button(
+                question,
+                key=f"follow_up_{i}",
+                icon=":material/subdirectory_arrow_right:",
+                on_click=_ask,
+                args=(question,),
+            )
+
+
+def _tools_label(runs: list["ToolRun"]) -> str:
+    used = list(dict.fromkeys(TOOL_LABELS.get(r.call.name, r.call.name) for r in runs))
+    return "Consultei: " + ", ".join(used).lower() if used else "Resposta pronta"
+
+
 def chat_page() -> None:
     from lumen.chat.assistant import AssistantReply, ChatAssistant
     from lumen.chat.demo import HybridChat
     from lumen.llm.factory import ConfigurationError, build_hybrid, build_provider
     from lumen.llm.retry import notify_waits
 
-    _header(
-        "Chat · Assistente de dados",
-        "Converse com os dados",
-        "Pergunte do seu jeito. Os números vêm dos indicadores validados, e o cálculo fica "
-        'em "Ver como calculei".',
-    )
+    free_left: int | None = None
     try:
         hybrid = build_hybrid()
         connection = _connection(_db_key())
@@ -498,6 +582,8 @@ def chat_page() -> None:
             demo = HybridChat(
                 connection, hybrid.offline, hybrid.real, hybrid.free_questions, EXAMPLE_QUESTIONS
             )
+            used_so_far: int = st.session_state.get("chat_free_used", 0)
+            free_left = max(hybrid.free_questions - used_so_far, 0)
 
             def respond(history: list["Message"], question: str) -> "AssistantReply":
                 used: int = st.session_state.setdefault("chat_free_used", 0)
@@ -519,37 +605,55 @@ def chat_page() -> None:
 
     log: list[tuple[str, str, list[ToolRun]]] = st.session_state.setdefault("chat_log", [])
     history: list[Message] = st.session_state.setdefault("chat_history", [])
-    if log and st.button("Nova conversa"):
-        st.session_state["chat_log"] = []
-        st.session_state["chat_history"] = []
-        st.rerun()
-    if not log:
-        st.caption("Sugestões: " + " · ".join(EXAMPLE_QUESTIONS))
-    for role, text, runs in log:
-        with st.chat_message(role):
-            if role == "assistant":
-                _show_reply(text, runs)
-            else:
-                st.markdown(text)
+    if log:
+        st.sidebar.button(
+            "Nova conversa",
+            icon=":material/edit_square:",
+            on_click=_new_conversation,
+            width="stretch",
+            key="new_conversation",
+        )
+    if free_left is not None:
+        st.sidebar.caption(f"Perguntas livres restantes nesta sessão: {free_left}")
 
-    question = st.chat_input("Pergunte qualquer coisa sobre os dados da Vertex Store")
-    if question:
+    typed = _welcome(free_left) if not log else None
+    with st.container(key="lm-chat"):
+        for i, (role, text, runs) in enumerate(log):
+            if role == "assistant":
+                with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
+                    _show_reply(text, runs)
+                    if i == len(log) - 1:
+                        _follow_ups(runs, log[i - 1][1] if i else "")
+            else:
+                with st.chat_message("user"):
+                    st.markdown(text)
+
+    if log:
+        typed = st.chat_input(CHAT_PLACEHOLDER, key="chat_input")
+    question = typed or st.session_state.pop("chat_pending", None)
+    if not question:
+        return
+    with st.container(key="lm-chat-new"):
         with st.chat_message("user"):
             st.markdown(question)
-        with st.chat_message("assistant"), st.spinner("Analisando os dados..."):
-            waiting = st.empty()
+        with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
+            with st.status("Analisando os dados...", expanded=False) as status:
+                waiting = st.empty()
 
-            def show_wait(seconds: float) -> None:
-                waiting.info(_wait_message(seconds))
+                def show_wait(seconds: float) -> None:
+                    status.update(label="Aguardando a IA...", expanded=True)
+                    waiting.info(_wait_message(seconds))
 
-            try:
-                with notify_waits(show_wait):
-                    reply = respond(history, question)
-            finally:
-                waiting.empty()
-            _show_reply(reply.text, reply.runs)
-        log += [("user", question, []), ("assistant", reply.text, reply.runs)]
-        st.session_state["chat_history"] = _trim_history(reply.history)
+                try:
+                    with notify_waits(show_wait):
+                        reply = respond(history, question)
+                finally:
+                    waiting.empty()
+                status.update(label=_tools_label(reply.runs), state="complete", expanded=False)
+            st.write_stream(_typing(reply.text))
+    log += [("user", question, []), ("assistant", reply.text, reply.runs)]
+    st.session_state["chat_history"] = _trim_history(reply.history)
+    st.rerun()
 
 
 def render() -> None:
@@ -560,7 +664,8 @@ def render() -> None:
         '<div class="lm-brand-sub">Vertex Store · Inteligência</div>'
         "</div>"
     )
-    st.sidebar.toggle("Tema claro", key="light_theme")
+    with st.sidebar.container(key="lm-theme-toggle"):
+        st.toggle("Tema claro", key="light_theme")
     st.html(page_css(_theme()))
     navigation = st.navigation(
         [
