@@ -95,6 +95,30 @@ def test_fan_out_sum_is_refused_but_item_sums_are_fine(tools: ChatTools) -> None
     assert "erro" not in json.loads(tools.run(ToolCall(SQL_TOOL, {"sql": items})).result)
 
 
+@pytest.mark.parametrize(
+    "sql",
+    [
+        # items aggregated per order first, then joined 1:1: the correct pattern
+        "WITH it AS (SELECT order_id, count(*) AS n FROM marts.fct_order_items GROUP BY 1) "
+        "SELECT sum(o.order_value) FROM marts.fct_orders o JOIN it USING (order_id)",
+        # separate scalar subqueries
+        "SELECT (SELECT sum(order_value) FROM marts.fct_orders) AS r, "
+        "(SELECT count(*) FROM marts.fct_order_items) AS n",
+    ],
+)
+def test_correct_queries_are_not_refused(tools: ChatTools, sql: str) -> None:
+    assert "erro" not in json.loads(tools.run(ToolCall(SQL_TOOL, {"sql": sql})).result)
+
+
+def test_fan_out_through_plain_cte_is_refused(tools: ChatTools) -> None:
+    sql = (
+        "WITH o AS (SELECT * FROM marts.fct_orders) "
+        "SELECT sum(o.order_value) FROM o JOIN marts.fct_order_items i USING (order_id)"
+    )
+
+    assert "inflado" in json.loads(tools.run(ToolCall(SQL_TOOL, {"sql": sql})).result)["erro"]
+
+
 def test_wrong_argument_types_are_error_results(tools: ChatTools) -> None:
     assert "erro" in json.loads(tools.run(ToolCall("resumo_do_negocio", {"inicio": 123})).result)
     assert "erro" in json.loads(tools.run(ToolCall("top_categorias", {"limite": [1]})).result)
