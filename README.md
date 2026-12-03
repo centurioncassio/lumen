@@ -87,6 +87,10 @@ uv run python -m lumen.quality
 |---|---|---|---|---|---|---|
 | 2026-12-03 | gemini:gemini-3.5-flash-lite | 42 | 88% | 100% | 5% | 2.3 s |
 
+### Release do banco de marts (demo)
+- `uv run python -m lumen.release <tag> --publish` exporta só o schema `marts` para `dist/lumen_marts.duckdb` (sem raw nem staging) e publica o arquivo como asset da GitHub Release `<tag>` ([ADR-0009](docs/adr/0009-deploy.md)).
+- O checksum fica fixado em [`deploy/marts_release.json`](deploy/marts_release.json), que é versionado. Sem `--publish`, o comando só gera o arquivo e atualiza o pin.
+
 ### Amostra para testes
 - `tests/fixtures/olist_sample/` guarda 500 pedidos selecionados de forma determinística, com clientes, itens, pagamentos, reviews, produtos e vendedores relacionados. Não há chaves órfãs.
 - A geolocalização é limitada a 5 linhas por prefixo de CEP.
