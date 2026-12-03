@@ -48,11 +48,9 @@ def test_business_summary_uses_kpi_tool_and_validated_numbers(
 
 
 def test_fan_out_number_is_never_shown(connection: duckdb.DuckDBPyConnection) -> None:
-    """Regression of the bug in ADR-0014: revenue summed after joining items is inflated.
-
-    The model sums order_value over orders x items; the SQL runs, but the answer quotes a
-    number no validated source backs, so the assistant refuses instead of showing it.
-    """
+    """Regression of the bug in ADR-0014, end to end: the model sums order_value after
+    joining items through the SQL fallback. The tool refuses the query, so the inflated
+    total never reaches the answer; the model then uses the validated KPI tool."""
     fan_out_sql = (
         "SELECT sum(o.order_value) AS receita FROM marts.fct_orders o "
         "JOIN marts.fct_order_items i ON i.order_id = o.order_id"
@@ -61,7 +59,25 @@ def test_fan_out_number_is_never_shown(connection: duckdb.DuckDBPyConnection) ->
     assert inflated is not None
     correct = summary(connection).revenue
     assert inflated[0] != correct  # the sample reproduces the fan-out
-    invented = _pt(float(correct) * 1.28)
+    fake = FakeLLMProvider(
+        turns=[
+            AssistantTurn(tool_calls=(ToolCall(SQL_TOOL, {"sql": fan_out_sql}),)),
+            AssistantTurn(text=f"A receita total foi R$ {_pt(float(inflated[0]))}."),
+            AssistantTurn(tool_calls=(ToolCall("resumo_do_negocio", {}),)),
+            AssistantTurn(text=f"A receita total foi R$ {_pt(float(correct))}."),
+        ]
+    )
+
+    reply = ChatAssistant(fake, connection).respond([], "Qual a receita total?")
+
+    assert "erro" in json.loads(reply.runs[0].result)
+    assert reply.status is ReplyStatus.ANSWERED
+    assert _pt(float(correct)) in reply.text
+    assert _pt(float(inflated[0])) not in reply.text
+
+
+def test_persistent_ungrounded_answer_is_refused(connection: duckdb.DuckDBPyConnection) -> None:
+    invented = _pt(float(summary(connection).revenue) * 1.28)
     fake = FakeLLMProvider(
         turns=[
             AssistantTurn(text=f"A receita total foi R$ {invented}."),
@@ -72,7 +88,7 @@ def test_fan_out_number_is_never_shown(connection: duckdb.DuckDBPyConnection) ->
     reply = ChatAssistant(fake, connection).respond([], "Qual a receita total?")
 
     assert reply.status is ReplyStatus.FAILED and reply.text == COULD_NOT_ANSWER
-    assert invented not in reply.text
+    assert [m.text for m in reply.history] == ["Qual a receita total?"]
 
 
 def test_ungrounded_answer_gets_one_rewrite_and_history_stays_clean(

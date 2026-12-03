@@ -62,12 +62,14 @@ class ChatAssistant:
         runs: list[ToolRun] = []
         # A rejected answer and the rewrite request go to the model but not to the history.
         correction: list[Message] = []
+        corrected = False
         try:
             for _ in range(MAX_TOOL_ROUNDS + 2):
                 turn = self._provider.converse(
                     self._system, [*messages, *correction], self._tools.specs
                 )
                 if turn.tool_calls:
+                    correction = []  # the model is acting on it; keep message order valid
                     messages.append(Message.assistant(turn.text, turn.tool_calls))
                     for call in turn.tool_calls:
                         run = self._tools.run(call)
@@ -79,8 +81,9 @@ class ChatAssistant:
                 if not bad:
                     messages.append(Message.assistant(text))
                     return AssistantReply(ReplyStatus.ANSWERED, text, runs, messages)
-                if correction:
+                if corrected:
                     break
+                corrected = True
                 correction = [
                     Message.assistant(text),
                     Message.user(
@@ -91,9 +94,14 @@ class ChatAssistant:
                 ]
         except LLMError as error:
             return AssistantReply(
-                ReplyStatus.FAILED, f"A IA está indisponível no momento ({error}).", runs
+                ReplyStatus.FAILED,
+                f"A IA está indisponível no momento ({error}).",
+                runs,
+                [*history, Message.user(question)],
             )
-        return AssistantReply(ReplyStatus.FAILED, COULD_NOT_ANSWER, runs)
+        return AssistantReply(
+            ReplyStatus.FAILED, COULD_NOT_ANSWER, runs, [*history, Message.user(question)]
+        )
 
     @staticmethod
     def _sources(messages: Sequence[Message], system: str) -> set[Decimal]:

@@ -66,3 +66,32 @@ def validate_select(sql: str) -> str:
                 f"(use {ALLOWED_SCHEMA}.<table>), got {table.sql(dialect='duckdb')}."
             )
     return sql
+
+
+# Order-level money columns: summing them after joining order items repeats each order.
+_ORDER_TABLE = "fct_orders"
+_ITEMS_TABLE = "fct_order_items"
+_ORDER_MONEY_COLUMNS = frozenset({"order_value", "items_value", "freight_value", "payment_value"})
+
+
+def reject_order_fan_out(sql: str) -> None:
+    """Raise UnsafeSQLError when a SUM/AVG of an order-level value runs over a join with
+    order items: the value is repeated once per item and the total is inflated (ADR-0014)."""
+    root = sqlglot.parse_one(sql, read="duckdb")
+    aliases: dict[str, str] = {}
+    for table in root.find_all(exp.Table):
+        aliases[table.alias_or_name.lower()] = table.name.lower()
+    if {_ORDER_TABLE, _ITEMS_TABLE} - set(aliases.values()):
+        return
+    for aggregate in root.find_all(exp.Sum, exp.Avg):
+        for column in aggregate.find_all(exp.Column):
+            name = column.name.lower()
+            owner = aliases.get(column.table.lower()) if column.table else None
+            if name in _ORDER_MONEY_COLUMNS and (
+                owner == _ORDER_TABLE or (owner is None and name != "freight_value")
+            ):
+                raise UnsafeSQLError(
+                    f"{aggregate.sql(dialect='duckdb')} soma um valor do pedido depois de juntar "
+                    "com os itens: cada pedido conta uma vez por item e o total fica inflado. "
+                    "Use a ferramenta de indicadores ou some sem juntar com fct_order_items."
+                )

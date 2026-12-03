@@ -14,7 +14,7 @@ from typing import Any, Final
 import duckdb
 
 from lumen.chat.executor import QueryTimeoutError, execute_bounded
-from lumen.chat.guard import UnsafeSQLError, validate_select
+from lumen.chat.guard import UnsafeSQLError, reject_order_fan_out, validate_select
 from lumen.kpis.overview import revenue_by_state, summary, top_categories
 from lumen.kpis.period import Period
 from lumen.kpis.revenue import monthly_revenue
@@ -122,7 +122,7 @@ class ChatTools:
             return ToolRun(call, _json({"erro": f"ferramenta desconhecida: {call.name}"}))
         try:
             payload, sql = handler(call.args)
-        except (ValueError, UnsafeSQLError, QueryTimeoutError, duckdb.Error) as error:
+        except (ValueError, TypeError, UnsafeSQLError, QueryTimeoutError, duckdb.Error) as error:
             return ToolRun(call, _json({"erro": str(error)}), call.args.get("sql"))
         return ToolRun(call, _json(payload), sql)
 
@@ -165,9 +165,11 @@ class ChatTools:
 
     def _sql(self, args: dict[str, Any]) -> tuple[Any, str]:
         sql = str(args.get("sql", "")).strip().rstrip(";")
+        safe = validate_select(sql)
+        reject_order_fan_out(safe)
         result = execute_bounded(
             self._connection,
-            validate_select(sql),
+            safe,
             max_rows=SQL_MAX_ROWS,
             timeout_s=SQL_TIMEOUT_S,
         )

@@ -83,6 +83,23 @@ def test_sql_tool_rejects_unsafe_sql_as_error_result(
     assert "erro" in out
 
 
+def test_fan_out_sum_is_refused_but_item_sums_are_fine(tools: ChatTools) -> None:
+    join = "FROM marts.fct_orders o JOIN marts.fct_order_items i USING (order_id)"
+    fan_out = f"SELECT sum(o.order_value) {join}"
+    unqualified = f"SELECT avg(payment_value) {join}"
+    items = f"SELECT sum(i.price + i.freight_value) {join}"
+
+    refused = json.loads(tools.run(ToolCall(SQL_TOOL, {"sql": fan_out})).result)
+    assert "inflado" in refused["erro"]
+    assert "erro" in json.loads(tools.run(ToolCall(SQL_TOOL, {"sql": unqualified})).result)
+    assert "erro" not in json.loads(tools.run(ToolCall(SQL_TOOL, {"sql": items})).result)
+
+
+def test_wrong_argument_types_are_error_results(tools: ChatTools) -> None:
+    assert "erro" in json.loads(tools.run(ToolCall("resumo_do_negocio", {"inicio": 123})).result)
+    assert "erro" in json.loads(tools.run(ToolCall("top_categorias", {"limite": [1]})).result)
+
+
 def test_bad_arguments_and_unknown_tool_are_error_results(tools: ChatTools) -> None:
     assert "erro" in json.loads(
         tools.run(ToolCall("resumo_do_negocio", {"inicio": "ontem"})).result

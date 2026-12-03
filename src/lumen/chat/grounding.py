@@ -1,7 +1,8 @@
 """Check that every number in a conversational answer comes from the tools (ADR-0014).
 
-Accepted: a source number written exactly, rounded or truncated at the precision shown
-(within one unit of the last digit), scaled with
+Accepted: a source number written exactly or rounded at the precision shown (truncated
+only after "mais de", rounded up only after "quase", either way after "cerca de"),
+scaled with
 "mil"/"milhão"/"bilhão", or a ratio shown as a percentage. Rejected: anything else, such
 as sums or differences the model computed itself. Integers up to 12 are always accepted
 (months, rankings such as "top 5", "3 categorias").
@@ -30,6 +31,17 @@ _NUMBER = re.compile(
     re.IGNORECASE,
 )
 _SOURCE_NUMBER = re.compile(r"(?<![\w.-])-?\d+(?:\.\d+)?|\d+(?:\.\d+)?")
+# ISO dates contribute only their year: day and month digits are not quantities.
+_ISO_DATE = re.compile(r"\b(\d{4})-\d{2}(?:-\d{2})?(?:[T ][\d:.]+)?\b")
+# Words that declare a bound: "mais de X" may truncate, "quase X" may round up.
+_FLOOR_CUE = re.compile(
+    r"(mais\s+de|acima\s+de|passou\s+de|superou|ultrapassou)\s*(r\$)?\s*$", re.I
+)
+_CEIL_CUE = re.compile(r"(quase|cerca\s+de\s+quase|perto\s+de)\s*(r\$)?\s*$", re.I)
+# Declared approximation ("cerca de X"): within one unit either way.
+_APPROX_CUE = re.compile(
+    r"(cerca\s+de|aproximadamente|em\s+torno\s+de|por\s+volta\s+de|uns|umas)\s*(r\$)?\s*$", re.I
+)
 
 
 def _numbers_in(value: Any, found: set[Decimal]) -> None:
@@ -38,7 +50,8 @@ def _numbers_in(value: Any, found: set[Decimal]) -> None:
     if isinstance(value, int | float | Decimal):
         found.add(Decimal(str(value)))
     elif isinstance(value, str):
-        found.update(Decimal(t) for t in _SOURCE_NUMBER.findall(value))
+        text = _ISO_DATE.sub(r"\1", value)
+        found.update(Decimal(t) for t in _SOURCE_NUMBER.findall(text))
     elif isinstance(value, dict):
         for item in value.values():
             _numbers_in(item, found)
@@ -68,11 +81,22 @@ def _parse(sign: str, token: str) -> tuple[Decimal, int] | None:
     return value, -exponent if isinstance(exponent, int) and exponent < 0 else 0
 
 
-def _matches(value: Decimal, places: int, candidates: set[Decimal]) -> bool:
-    """Within one unit of the last digit shown: rounding, truncation ("mais de") or
-    "quase" are fine; a different number is not."""
+def _matches(value: Decimal, places: int, candidates: set[Decimal], before: str) -> bool:
+    """Rounded at the precision shown (half a unit); truncated only after "mais de" and
+    rounded up only after "quase". Any other difference is a different number."""
     quantum = Decimal(1).scaleb(-places)
-    return any(abs(c - value) < quantum for c in candidates)
+    floor_ok = bool(_FLOOR_CUE.search(before))
+    ceil_ok = bool(_CEIL_CUE.search(before))
+    approx_ok = bool(_APPROX_CUE.search(before))
+    for c in candidates:
+        diff = c - value
+        if abs(diff) <= quantum / 2 or (approx_ok and abs(diff) < quantum):
+            return True
+        if floor_ok and Decimal(0) <= diff < quantum:
+            return True
+        if ceil_ok and -quantum < diff <= Decimal(0):
+            return True
+    return False
 
 
 def ungrounded_numbers(text: str, sources: set[Decimal]) -> list[str]:
@@ -94,6 +118,7 @@ def ungrounded_numbers(text: str, sources: set[Decimal]) -> list[str]:
             if value == value.to_integral_value() and 0 <= value <= SMALL_INTEGER_MAX:
                 continue
             candidates = sources
-        if not _matches(value, places, candidates):
+        before = text[max(0, match.start() - 25) : match.start()]
+        if not _matches(value, places, candidates, before):
             bad.append(match.group(0).strip())
     return bad

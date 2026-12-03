@@ -27,7 +27,9 @@ SOURCES = source_numbers(RESULTS, ["Como está a empresa em 2017?"])
         "Novembro de 2017 foi o melhor mês, com R$ 1,17 milhão.",
         "Olá! Posso ajudar com os 3 principais pontos.",
         "Dezembro teve R$ 862 mil.",
-        "Novembro passou de R$ 1,1 milhão.",  # truncated
+        "Novembro passou de R$ 1,1 milhão.",  # declared truncation
+        "Novembro somou mais de R$ 1.172.191,6.",  # declared truncation
+        "Novembro teve cerca de R$ 1,1 milhão.",  # declared approximation
     ],
 )
 def test_grounded(text: str) -> None:
@@ -42,6 +44,8 @@ def test_grounded(text: str) -> None:
         ("O ticket médio foi R$ 180,00.", "180,00"),  # invented
         ("Faturamos R$ 20,2 milhões.", "20,2 milhões"),  # the fan-out number from the bug
         ("Foram 98.208 pedidos.", "98.208"),  # off by one
+        ("Novembro somou R$ 1,1 milhão.", "1,1 milhão"),  # truncation without a cue
+        ("A receita cresceu 11%.", "11%"),  # the month of "2017-11" is not a quantity
     ],
 )
 def test_ungrounded(text: str, bad: str) -> None:
