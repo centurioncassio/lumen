@@ -515,7 +515,7 @@ def _typing(text: str) -> Iterator[str]:
 def _welcome(free_left: int | None) -> str | None:
     """Empty state: greeting and the question box at the center, suggestions below it."""
     note = (
-        f"Nesta demo: {free_left} perguntas livres; as sugestões são sempre gratuitas."
+        f"Nesta demo: {free_left} perguntas livres; as perguntas de exemplo são gratuitas."
         if free_left is not None
         else "Pergunte em português, do seu jeito. Os números vêm dos indicadores validados."
     )
