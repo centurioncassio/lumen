@@ -63,6 +63,28 @@ def test_rate_limit_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(models.requests) == 2
 
 
+def test_rate_limit_waits_the_retry_delay_from_the_response(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    slept: list[float] = []
+    monkeypatch.setattr("time.sleep", slept.append)
+    body = {
+        "error": {
+            "code": 429,
+            "status": "RESOURCE_EXHAUSTED",
+            "details": [
+                {"@type": "type.googleapis.com/google.rpc.QuotaFailure"},
+                {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "34s"},
+            ],
+        }
+    }
+    provider, models = _provider(errors.APIError(429, body), "SELECT 1")
+
+    assert provider.complete("s", "u") == "SELECT 1"
+    assert slept == [34.0]
+    assert len(models.requests) == 2
+
+
 def test_other_api_errors_become_llm_error_without_retry() -> None:
     provider, models = _provider(_api_error(400))
 

@@ -89,10 +89,19 @@ class GroqProvider:
             return self._transport(API_URL, headers, body)
         except urllib.error.HTTPError as error:
             if error.code == _HTTP_TOO_MANY_REQUESTS:
-                raise RateLimitError(str(error)) from error
+                raise RateLimitError(str(error), _retry_after_s(error)) from error
             raise LLMError(str(error)) from error
         except (urllib.error.URLError, TimeoutError) as error:
             raise LLMError(str(error)) from error
+
+
+def _retry_after_s(error: urllib.error.HTTPError) -> float | None:
+    """The `Retry-After` header in seconds, if the 429 carried one."""
+    value = error.headers.get("Retry-After") if error.headers is not None else None
+    try:
+        return float(value) if value is not None else None
+    except ValueError:
+        return None
 
 
 def _call_id(call: ToolCall) -> str:
