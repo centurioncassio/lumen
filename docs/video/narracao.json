@@ -1,0 +1,46 @@
+{
+  "segments": [
+    {
+      "id": "gancho",
+      "end": 11,
+      "screen": "Dashboard parado",
+      "text": "Numa loja online, quem decide depende de alguém técnico para saber quanto vendeu e o que atrasou. O Lumen acaba com essa espera."
+    },
+    {
+      "id": "dados",
+      "end": 29,
+      "screen": "Cursor passa pelos cartões e gráficos",
+      "text": "São cerca de cem mil pedidos reais, de 2016 a 2018, tratados com DuckDB e dbt. Cada indicador tem definição escrita: receita é itens mais frete, sem cancelados."
+    },
+    {
+      "id": "qualidade",
+      "end": 37,
+      "screen": "Página Qualidade",
+      "text": "A cada execução, treze checks validam os dados. Hoje, zero falhas."
+    },
+    {
+      "id": "chat",
+      "end": 51,
+      "screen": "Chat: clica em Qual foi a receita de cada mês em 2017?",
+      "text": "Agora, o assistente. O gestor pergunta em português, e a IA busca os números nas mesmas regras do dashboard, sem cálculo improvisado."
+    },
+    {
+      "id": "auditoria",
+      "end": 61,
+      "screen": "Abre Ver como calculei",
+      "text": "Todo número é auditável. Se a IA citar um número que não veio de uma consulta, a resposta é bloqueada."
+    },
+    {
+      "id": "ticket",
+      "end": 70,
+      "screen": "Nova conversa: Qual estado tem o maior ticket médio?",
+      "text": "Mais uma: o maior ticket médio é da Paraíba, duzentos e sessenta e quatro reais."
+    },
+    {
+      "id": "fechamento",
+      "end": 89,
+      "screen": "Cartão final com resultados",
+      "text": "A qualidade da IA é medida num eval versionado: oitenta e dois por cento de acerto, contra cinquenta e cinco da primeira versão. Cada decisão tem ADR, cada mudança passa por CI e revisão. Link nos comentários."
+    }
+  ]
+}
