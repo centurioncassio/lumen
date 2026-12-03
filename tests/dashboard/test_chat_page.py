@@ -113,3 +113,38 @@ def test_hybrid_mode_counts_free_questions_per_session(tmp_path: Path) -> None:
     assert any("1 perguntas livres" in t for t in texts)
     assert len(app.session_state["fake"].conversations) == 1
     assert app.session_state["chat_free_used"] == 1
+
+
+@pytest.mark.usefixtures("app_env")
+def test_suggestions_send_the_question_and_follow_ups_skip_the_one_asked() -> None:
+    def chat_with_fake() -> None:
+        import streamlit as st
+
+        import lumen.llm.factory as factory
+        from lumen.dashboard.app import chat_page
+        from lumen.llm.conversation import AssistantTurn, ToolCall
+        from lumen.llm.fake import FakeLLMProvider
+
+        if "fake" not in st.session_state:
+            st.session_state["fake"] = FakeLLMProvider(
+                turns=[
+                    AssistantTurn(tool_calls=(ToolCall("receita_por_estado", {}),)),
+                    AssistantTurn(text="Veja os estados na amostra."),
+                ]
+            )
+        factory.build_provider = lambda env=None: st.session_state["fake"]
+        chat_page()
+
+    app = AppTest.from_function(chat_with_fake).run(timeout=30)
+    assert not app.exception, app.exception
+    suggestion = app.button(key="suggestion_2")
+    asked = suggestion.label
+    suggestion.click().run(timeout=30)
+
+    assert not app.exception, app.exception
+    fake = app.session_state["fake"]
+    assert [m.text for m in fake.conversations[0] if m.role == "user"] == [asked]
+    assert any("estados na amostra" in m.value for m in app.markdown)
+    follow_ups = [b.label for b in app.button if b.key and b.key.startswith("follow_up_")]
+    assert follow_ups
+    assert all("maior ticket" not in f for f in follow_ups)

@@ -584,6 +584,128 @@ h1, h2, h3 {{
 }}
 [data-testid="stBottomBlockContainer"],
 [data-testid="stBottom"] > div {{ background: transparent !important; }}
+/* Chat page: centered reading column, like a commercial assistant. */
+.st-key-lm-chat, .st-key-lm-chat-new, .st-key-lm-welcome {{
+  max-width: 820px;
+  margin-left: auto;
+  margin-right: auto;
+}}
+[data-testid="stBottomBlockContainer"] {{ max-width: 868px; }}
+/* Empty state: greeting, question box and suggestions centered on the screen. */
+.st-key-lm-welcome {{
+  min-height: calc(100vh - 9rem);
+  justify-content: center;
+  gap: 1.1rem;
+}}
+.lm-hero {{ text-align: center; }}
+.lm-hero-orb {{
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, var(--accent-2), var(--accent) 65%);
+  box-shadow: 0 0 32px var(--accent);
+  animation: lm-breathe 3.2s ease-in-out infinite;
+}}
+@keyframes lm-breathe {{
+  0%, 100% {{ transform: scale(1); opacity: 0.85; }}
+  50% {{ transform: scale(1.1); opacity: 1; }}
+}}
+.lm-hero-title {{
+  font-family: {DISPLAY_FONT};
+  font-size: 1.9rem;
+  font-weight: 600;
+  color: var(--text);
+}}
+.lm-hero-sub {{
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+  color: var(--muted);
+}}
+.st-key-lm-welcome [data-testid="stChatInput"] > div {{ border-radius: 28px !important; }}
+.st-key-lm-suggestions {{ gap: 0.15rem; padding-left: 0.6rem; }}
+.st-key-lm-suggestions button {{
+  justify-content: flex-start !important;
+  padding: 0.45rem 0.6rem !important;
+  border-radius: 12px !important;
+}}
+.st-key-lm-suggestions button:hover {{ background: var(--surface) !important; }}
+.st-key-lm-suggestions button p {{
+  font-size: 1rem !important;
+  color: var(--text-secondary) !important;
+}}
+.st-key-lm-suggestions button:hover p {{ color: var(--text) !important; }}
+.st-key-lm-suggestions button [data-testid="stIconMaterial"] {{ color: var(--accent); }}
+/* User turns: right-aligned bubble; assistant turns: open text with the avatar. */
+[data-testid="stChatMessage"] {{
+  background: transparent !important;
+  padding: 0.4rem 0 !important;
+}}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {{
+  flex-direction: row-reverse;
+  margin-left: auto;
+  width: fit-content !important;
+  max-width: 78%;
+}}
+[data-testid="stChatMessageAvatarUser"] {{ display: none !important; }}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"])
+  [data-testid="stChatMessageContent"] {{
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 20px 20px 6px 20px;
+  padding: 0.55rem 1.1rem;
+}}
+[data-testid="stChatMessageAvatarCustom"] {{
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
+  color: #fff !important;
+  border-radius: 50% !important;
+}}
+.st-key-lm-follow-ups {{ gap: 0.5rem; flex-wrap: wrap; margin-top: 0.4rem; }}
+.st-key-lm-follow-ups button {{
+  border-radius: 999px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  padding: 0.25rem 0.9rem !important;
+  min-height: 0 !important;
+}}
+.st-key-lm-follow-ups button:hover {{ border-color: var(--accent) !important; }}
+.st-key-lm-follow-ups button p {{ font-size: 0.88rem !important; }}
+/* Widgets follow the page theme (Streamlit's own theme stays dark). */
+[data-testid="stBaseButton-secondary"] {{
+  background: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  color: var(--text) !important;
+}}
+[data-testid="stBaseButton-secondary"]:hover {{ border-color: var(--accent) !important; }}
+[data-testid="stBaseButton-secondary"] p,
+[data-testid="stBaseButton-tertiary"] p,
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] summary p,
+[data-testid="stExpander"] summary svg {{ color: var(--text) !important; }}
+[data-testid="stChatInput"] textarea::placeholder {{ color: var(--muted) !important; }}
+[data-testid="stStatusWidget"], [data-testid="stExpander"] details {{
+  background: var(--surface) !important;
+}}
+[data-testid="stChatMessage"] [data-testid="stExpander"] details {{
+  border-radius: 12px !important;
+  border-color: var(--border) !important;
+}}
+/* Sidebar: brand on top, then navigation; theme switch pinned to the bottom. */
+[data-testid="stSidebarContent"] {{
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: 100%;
+}}
+[data-testid="stSidebarHeader"] {{ order: 0; }}
+[data-testid="stSidebarUserContent"] {{ order: 1; padding-bottom: 0 !important; }}
+[data-testid="stSidebarNav"] {{ order: 2; }}
+.st-key-lm-theme-toggle {{
+  position: absolute;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  width: auto !important;
+}}
 .stMarkdown p, [data-testid="stCaptionContainer"] {{
   color: var(--text-secondary);
   font-size: 0.94rem;
