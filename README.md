@@ -66,7 +66,9 @@ uv run python -m lumen.quality
 - Mede associação, não causalidade. Método, limitações e como reproduzir: [docs/analysis/atraso-vs-nota.md](docs/analysis/atraso-vs-nota.md). A análise também aparece na página "Atraso vs. nota" do app.
 
 ### IA (LLM)
-- Configurada por `.env`: `LUMEN_LLM_PROVIDER`, `GEMINI_API_KEY` e `GEMINI_MODEL` (ver `.env.example`).
+- Configurada por `.env`: `LUMEN_LLM_PROVIDER` (`gemini`, `groq` ou `offline`) e as chaves de cada provedor (ver `.env.example`).
+- **Modo offline:** `LUMEN_LLM_PROVIDER=offline` reproduz as respostas reais gravadas em `recordings/llm.json`, sem rede nem chave. Para gravar, rode com `LUMEN_LLM_RECORD=1`. A gravação depende do prompt (que inclui o esquema dos marts): se o esquema mudar, grave de novo.
+- **Cache:** a mesma pergunta ao mesmo provedor é respondida uma vez só (`data/llm_cache.json`, fora do git). Para desligar, use `LUMEN_LLM_CACHE=0`.
 - O código depende só da interface `LLMProvider` ([ADR-0006](docs/adr/0006-integracao-llm.md)). Os testes usam um provedor falso e não fazem chamada real.
 
 ### Chat em SQL
