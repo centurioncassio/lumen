@@ -88,8 +88,8 @@ def main() -> None:
     )
     mix = "".join(f"[a{i}]" for i in range(len(starts)))
     style = (
-        "FontName=Segoe UI,FontSize=17,PrimaryColour=&H00FFFFFF,BackColour=&H99000000,"
-        "BorderStyle=4,Outline=0,Shadow=0,MarginV=22"
+        "FontName=Segoe UI,FontSize=13,PrimaryColour=&H00FFFFFF,BackColour=&H99000000,"
+        "BorderStyle=4,Outline=0,Shadow=0,MarginV=14"
     )
     graph = (
         f"{delays}{mix}amix=inputs={len(starts)}:normalize=0[voice];"
