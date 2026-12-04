@@ -165,3 +165,33 @@ def test_rate_limit_is_reported_as_such(connection: duckdb.DuckDBPyConnection) -
     reply = ChatAssistant(Exhausted(), connection).respond([], "oi")
 
     assert reply.status is ReplyStatus.FAILED and reply.text == AI_RATE_LIMITED
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("resumo_do_negocio", {"inicio": "2017-01-01", "ajuste": 98765432}),
+        ("resumo_do_negocio", {"98765432": 1}),
+        ("resumo_do_negocio", {"inicio": "98765432"}),
+        ("top_categorias", {"limite": "98765432"}),
+        ("top_categorias", {"limite": 98765432}),
+        ("receita_por_estado", {"ordenar_por": "98765432"}),
+        (SQL_TOOL, {"sql": "SELECT 98765432 FROM raw.olist_orders_dataset"}),
+    ],
+)
+def test_number_from_a_failed_tool_call_is_not_a_source(
+    connection: duckdb.DuckDBPyConnection, name: str, args: dict[str, object]
+) -> None:
+    invented = "98.765.432"
+    fake = FakeLLMProvider(
+        turns=[
+            AssistantTurn(tool_calls=(ToolCall(name, args),)),
+            AssistantTurn(text=f"A receita de 2017 foi R$ {invented}."),
+            AssistantTurn(text=f"Corrigindo: a receita de 2017 foi R$ {invented}."),
+        ]
+    )
+
+    reply = ChatAssistant(fake, connection).respond([], "Qual a receita de 2017?")
+
+    assert "erro" in json.loads(reply.runs[0].result)
+    assert reply.status is ReplyStatus.FAILED and reply.text == COULD_NOT_ANSWER
