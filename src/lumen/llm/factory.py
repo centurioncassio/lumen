@@ -48,7 +48,9 @@ def build_provider(env: Mapping[str, str] | None = None) -> LLMProvider:
         )
 
     if env.get("LUMEN_LLM_CACHE", "1") != "0":
-        cache = ResponseStore(Path(env.get("LUMEN_LLM_CACHE_PATH", DEFAULT_CACHE)))
+        cache = ResponseStore(
+            Path(env.get("LUMEN_LLM_CACHE_PATH", DEFAULT_CACHE)), discard_corrupt=True
+        )
         real = CachingProvider(real, cache)
     if env.get("LUMEN_LLM_RECORD") == "1":
         real = RecordingProvider(real, ResponseStore(recordings_path))

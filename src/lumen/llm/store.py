@@ -2,7 +2,13 @@
 
 import hashlib
 import json
+import logging
+import os
+import tempfile
+import threading
 from pathlib import Path
+
+_log = logging.getLogger(__name__)
 
 
 def request_key(*parts: str) -> str:
@@ -14,21 +20,39 @@ def request_key(*parts: str) -> str:
 
 
 class ResponseStore:
-    """Maps request keys to completions; persisted as one JSON object, written on each put."""
+    """Maps request keys to completions; persisted as one JSON object, written on each put.
 
-    def __init__(self, path: Path) -> None:
+    Writes are atomic (temporary file + replace). With `discard_corrupt` (disposable cache),
+    an unreadable file starts the store empty instead of raising.
+    """
+
+    def __init__(self, path: Path, discard_corrupt: bool = False) -> None:
         self._path = path
-        self._data: dict[str, str] = (
-            json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        )
+        self._lock = threading.Lock()
+        self._data: dict[str, str] = {}
+        if path.exists():
+            try:
+                self._data = json.loads(path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                if not discard_corrupt:
+                    raise
+                _log.warning("Discarding corrupt LLM cache file: %s", path)
 
     def get(self, key: str) -> str | None:
         return self._data.get(key)
 
     def put(self, key: str, value: str) -> None:
-        self._data[key] = value
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(
-            json.dumps(self._data, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
+        with self._lock:
+            self._data[key] = value
+            text = json.dumps(self._data, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+            fd, tmp_name = tempfile.mkstemp(
+                dir=self._path.parent, prefix=self._path.name + ".", suffix=".tmp"
+            )
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as tmp:
+                    tmp.write(text)
+                os.replace(tmp_name, self._path)
+            except BaseException:
+                Path(tmp_name).unlink(missing_ok=True)
+                raise
