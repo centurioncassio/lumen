@@ -862,7 +862,7 @@ h1, h2, h3 {{
 """
 
 
-def altair_config(theme: Theme) -> dict[str, Any]:
+def altair_config(theme: Theme) -> dict[str, Any]:  # Any: Vega-Lite JSON
     """Vega-Lite config: transparent background, legible >= 13px axes, subtle grid."""
     t = theme
     return {

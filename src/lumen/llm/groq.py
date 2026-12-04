@@ -15,15 +15,19 @@ _HTTP_TOO_MANY_REQUESTS = 429
 _TIMEOUT_S = 60.0
 
 # Sends a JSON body with headers and returns the decoded JSON response.
-Transport = Callable[[str, dict[str, str], dict[str, Any]], dict[str, Any]]
+Transport = Callable[[str, dict[str, str], dict[str, Any]], dict[str, Any]]  # Any: HTTP JSON
 
 
-def _urllib_transport(url: str, headers: dict[str, str], body: dict[str, Any]) -> dict[str, Any]:
+def _urllib_transport(
+    url: str,
+    headers: dict[str, str],
+    body: dict[str, Any],  # Any: HTTP JSON
+) -> dict[str, Any]:  # Any: HTTP JSON
     request = urllib.request.Request(
         url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST"
     )
     with urllib.request.urlopen(request, timeout=_TIMEOUT_S) as response:
-        decoded: dict[str, Any] = json.loads(response.read())
+        decoded: dict[str, Any] = json.loads(response.read())  # Any: HTTP JSON
         return decoded
 
 
@@ -43,7 +47,7 @@ class GroqProvider:
     def converse(
         self, system: str, messages: Sequence[Message], tools: Sequence[ToolSpec]
     ) -> AssistantTurn:
-        body: dict[str, Any] = {
+        body: dict[str, Any] = {  # Any: HTTP JSON
             "model": self._model,
             "temperature": 0.0,
             "messages": [{"role": "system", "content": system}, *_to_openai(messages)],
@@ -80,7 +84,7 @@ class GroqProvider:
             raise LLMError("Groq returned an empty response")
         return text
 
-    def _post(self, body: dict[str, Any]) -> dict[str, Any]:
+    def _post(self, body: dict[str, Any]) -> dict[str, Any]:  # Any: HTTP JSON
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
@@ -109,13 +113,16 @@ def _call_id(call: ToolCall) -> str:
     return call.id or f"call_{call.name}"
 
 
-def _to_openai(messages: Sequence[Message]) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = []
+def _to_openai(messages: Sequence[Message]) -> list[dict[str, Any]]:  # Any: HTTP JSON
+    out: list[dict[str, Any]] = []  # Any: HTTP JSON
     for message in messages:
         if message.role == "user":
             out.append({"role": "user", "content": message.text})
         elif message.role == "assistant":
-            entry: dict[str, Any] = {"role": "assistant", "content": message.text or None}
+            entry: dict[str, Any] = {  # Any: HTTP JSON
+                "role": "assistant",
+                "content": message.text or None,
+            }
             if message.tool_calls:
                 entry["tool_calls"] = [
                     {
@@ -138,7 +145,7 @@ def _to_openai(messages: Sequence[Message]) -> list[dict[str, Any]]:
     return out
 
 
-def _to_turn(response: dict[str, Any]) -> AssistantTurn:
+def _to_turn(response: dict[str, Any]) -> AssistantTurn:  # Any: HTTP JSON
     try:
         message = response["choices"][0]["message"]
         calls = tuple(

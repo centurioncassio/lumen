@@ -106,7 +106,16 @@ uv run pre-commit install        # ativa os checks antes de cada commit
 uv run pytest                    # roda os testes
 ```
 
-### Do zero, com um comando
+### Ver a demo localmente, sem credenciais
+```bash
+git clone https://github.com/centurioncassio/lumen.git && cd lumen
+uv sync
+LUMEN_LLM_PROVIDER=hybrid uv run streamlit run streamlit_app.py   # ou copie o .env.example para .env
+```
+- Sem `data/lumen.duckdb`, o app baixa os marts da GitHub Release pública, fixada por checksum (`deploy/marts_release.json`, `src/lumen/release/fetch.py`).
+- Em modo `hybrid` sem `GEMINI_API_KEY`, as perguntas de exemplo respondem pelas gravações (`recordings/llm.json`).
+
+### Do zero, com o pipeline completo
 Pré-requisitos: [uv](https://docs.astral.sh/uv/) e um token do Kaggle (kaggle.com → Settings → API → Create New Token).
 ```bash
 git clone https://github.com/centurioncassio/lumen.git && cd lumen
