@@ -477,6 +477,7 @@ def _wait_message(seconds: float) -> str:
 
 
 ASSISTANT_AVATAR = ":material/auto_awesome:"
+APP_ICON = Path(__file__).parent / "assets" / "lumen-icon.png"
 SUGGESTIONS = (
     (":material/trending_up:", "Receita mês a mês", EXAMPLE_QUESTIONS[0]),
     (":material/category:", "Categorias campeãs", EXAMPLE_QUESTIONS[1]),
@@ -547,7 +548,8 @@ def _welcome(free_left: int | None) -> str | None:
     )
     with st.container(key="lm-welcome"):
         st.html(
-            "<div class='lm-hero'><div class='lm-hero-orb'></div>"
+            "<div class='lm-hero'>"
+            "<div class='lm-mark lm-hero-mark'><span class='lm-mark-core'></span></div>"
             "<div class='lm-hero-title'>Em que posso ajudar com os dados hoje?</div>"
             f"<div class='lm-hero-sub'>{escape(note)}</div></div>"
         )
@@ -693,14 +695,13 @@ def chat_page() -> None:
 
 
 def render() -> None:
-    st.set_page_config(page_title="Lumen — Vertex Store", layout="wide")
+    st.set_page_config(page_title="Lumen — Vertex Store", page_icon=str(APP_ICON), layout="wide")
     st.sidebar.html(
         '<div class="lm-brand">'
         '<div class="lm-brand-name">'
-        '<span class="lm-brand-mark"><span class="lm-brand-core"></span></span>'
+        '<span class="lm-mark"><span class="lm-mark-core"></span></span>'
         '<span class="lm-brand-word">LUMEN</span></div>'
-        '<div class="lm-brand-sub"><span class="lm-brand-company">Vertex Store</span>'
-        "<span>Inteligência</span></div>"
+        '<div class="lm-brand-sub"><span class="lm-brand-company">Vertex Store</span></div>'
         "</div>"
     )
     with st.sidebar.container(key="lm-theme-toggle"):

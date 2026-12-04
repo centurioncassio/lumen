@@ -188,3 +188,10 @@ def test_page_css_imports_theme_fonts_inside_style_block() -> None:
         assert "<link" not in css
         assert "@import url(" in css
         assert "fonts.googleapis.com" in css
+
+
+def test_app_icon_asset_ships_with_the_package() -> None:
+    from lumen.dashboard.app import APP_ICON
+
+    assert APP_ICON.is_file()
+    assert APP_ICON.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
