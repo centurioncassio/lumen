@@ -216,3 +216,7 @@ uv run python -m lumen.quality
 - A geolocalização é limitada a 5 linhas por prefixo de CEP.
 - Testes e CI usam essa amostra sem baixar nada.
 - Regerar: `uv run python -m lumen.ingestion.sample`, que exige a ingestão completa feita antes.
+
+## Licença
+- **Código:** [MIT](LICENSE).
+- **Dados da Olist:** continuam sob CC BY-NC-SA 4.0 (uso não comercial, com atribuição), inclusive a amostra em `tests/fixtures/`. A licença MIT não se aplica a eles.
