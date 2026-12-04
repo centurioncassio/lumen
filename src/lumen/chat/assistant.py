@@ -6,6 +6,7 @@ the assistant says it could not answer safely instead of showing an invented num
 """
 
 import json
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -18,11 +19,17 @@ import duckdb
 from lumen.chat.grounding import source_numbers, ungrounded_numbers
 from lumen.chat.tools import ChatTools, ToolRun
 from lumen.llm.conversation import Message
-from lumen.llm.provider import LLMError, LLMProvider
+from lumen.llm.provider import LLMError, LLMProvider, RateLimitError
 
 PROMPT_VERSION: Final = "assistant_v1"
 MAX_TOOL_ROUNDS: Final = 5
 COULD_NOT_ANSWER: Final = "Não consegui responder com segurança. Pode reformular a pergunta?"
+AI_UNAVAILABLE: Final = "A IA está indisponível no momento. Tente de novo em instantes."
+AI_RATE_LIMITED: Final = (
+    "A IA atingiu o limite de uso do plano gratuito. Tente de novo em instantes."
+)
+
+_log = logging.getLogger(__name__)
 
 
 class ReplyStatus(StrEnum):
@@ -93,9 +100,11 @@ class ChatAssistant:
                     ),
                 ]
         except LLMError as error:
+            # The provider's raw message stays in the server log, not on the user's screen.
+            _log.warning("LLM call failed (%s): %s", self._provider.name, error)
             return AssistantReply(
                 ReplyStatus.FAILED,
-                f"A IA está indisponível no momento ({error}).",
+                AI_RATE_LIMITED if isinstance(error, RateLimitError) else AI_UNAVAILABLE,
                 runs,
                 [*history, Message.user(question)],
             )

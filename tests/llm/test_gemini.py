@@ -1,12 +1,15 @@
 """GeminiProvider with a stub client: no network; verifies the request and error mapping."""
 
+import socket
+import threading
 from dataclasses import dataclass, field
 from typing import Any, cast
 
 import pytest
 from google import genai
-from google.genai import errors
+from google.genai import errors, types
 
+from lumen.llm import gemini
 from lumen.llm.gemini import GeminiProvider
 from lumen.llm.provider import LLMError, RateLimitError
 
@@ -99,3 +102,46 @@ def test_empty_response_is_an_error() -> None:
 
     with pytest.raises(LLMError, match="empty"):
         provider.complete("s", "u")
+
+
+def _real_client_at(monkeypatch: pytest.MonkeyPatch, base_url: str, timeout_ms: int) -> None:
+    """The provider's own client, pointed at a local address, keeping its http options."""
+    monkeypatch.setattr(gemini, "REQUEST_TIMEOUT_MS", timeout_ms)
+    real_client = genai.Client
+
+    def client(api_key: str, http_options: types.HttpOptions) -> genai.Client:
+        options = types.HttpOptions(base_url=base_url, timeout=http_options.timeout)
+        return real_client(api_key=api_key, http_options=options)
+
+    monkeypatch.setattr(genai, "Client", client)
+
+
+def test_unreachable_endpoint_is_an_llm_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    with socket.socket() as probe:  # a local port with nothing listening
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    _real_client_at(monkeypatch, f"http://127.0.0.1:{port}", 5_000)
+
+    with pytest.raises(LLMError, match="unreachable"):
+        GeminiProvider(api_key="unused", model="m").complete("system", "oi")
+
+
+def test_silent_server_times_out_instead_of_hanging(monkeypatch: pytest.MonkeyPatch) -> None:
+    with socket.socket() as server:  # accepts the connection and never answers
+        server.bind(("127.0.0.1", 0))
+        server.listen()
+        _real_client_at(monkeypatch, f"http://127.0.0.1:{server.getsockname()[1]}", 300)
+        outcome: list[BaseException] = []
+
+        def call() -> None:
+            try:
+                GeminiProvider(api_key="unused", model="m").complete("system", "oi")
+            except BaseException as error:  # collected for the assertion below
+                outcome.append(error)
+
+        worker = threading.Thread(target=call, daemon=True)
+        worker.start()
+        worker.join(timeout=10)
+
+    assert not worker.is_alive(), "the request hung: no timeout"
+    assert len(outcome) == 1 and isinstance(outcome[0], LLMError)
