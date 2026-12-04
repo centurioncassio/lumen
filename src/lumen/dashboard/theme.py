@@ -207,29 +207,38 @@ html, body, .stApp {{
   color: transparent !important;
   filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 35%, transparent));
 }}
-/* Mark: a glowing hexagon ring with a light core ("lumen" is a unit of light). */
-.lm-brand-mark {{
+/* Mark: a glowing regular heptagon ring with a light core ("lumen" is a unit of light).
+   Vertices at angle -90 + k*360/7 on the circle inscribed in a square box. */
+.lm-mark {{
+  --size: 34px;
+  --hole: {t.sidebar};
   position: relative;
-  width: 30px;
-  height: 34px;
+  width: var(--size);
+  height: var(--size);
   flex: none;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  filter: drop-shadow(0 0 8px var(--accent));
+  filter: drop-shadow(0 0 calc(var(--size) / 4) var(--accent));
 }}
-.lm-brand-mark::before {{
+.lm-mark::before, .lm-mark::after {{
   content: "";
   position: absolute;
-  inset: 3px;
-  clip-path: inherit;
-  background: {t.sidebar};
+  clip-path: polygon(50% 0%, 89.09% 18.83%, 98.75% 61.13%, 71.69% 95.05%,
+                     28.31% 95.05%, 1.25% 61.13%, 10.91% 18.83%);
 }}
-.lm-brand-core {{
+.lm-mark::before {{
+  inset: 0;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}}
+.lm-mark::after {{
+  inset: calc(var(--size) * 0.1);
+  background: var(--hole);
+}}
+.lm-mark-core {{
   position: absolute;
-  inset: 11px 9px;
+  z-index: 1;
+  inset: 34%;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow: 0 0 10px var(--accent);
+  box-shadow: 0 0 calc(var(--size) / 3) var(--accent);
 }}
 .lm-brand-sub {{
   display: flex;
@@ -244,7 +253,6 @@ html, body, .stApp {{
   color: var(--muted) !important;
 }}
 .lm-brand-company {{ color: var(--text) !important; }}
-.lm-brand-sub span:last-child {{ color: var(--muted) !important; }}
 [data-testid="stSidebarNavLink"] {{
   border-radius: 12px;
   padding: 0.45rem 0.75rem !important;
@@ -648,13 +656,10 @@ h1, h2, h3 {{
   gap: 1.1rem;
 }}
 .lm-hero {{ text-align: center; }}
-.lm-hero-orb {{
-  width: 40px;
-  height: 40px;
+.lm-hero-mark {{
+  --size: 52px;
+  --hole: var(--bg);
   margin: 0 auto 1rem;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, var(--accent-2), var(--accent) 65%);
-  box-shadow: 0 0 32px var(--accent);
   animation: lm-breathe 3.2s ease-in-out infinite;
 }}
 @keyframes lm-breathe {{
