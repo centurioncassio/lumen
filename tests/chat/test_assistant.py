@@ -148,3 +148,25 @@ def test_llm_failure_is_reported(connection: duckdb.DuckDBPyConnection) -> None:
     reply = ChatAssistant(Down(), connection).respond([], "oi")
 
     assert reply.status is ReplyStatus.FAILED and "indisponível" in reply.text
+
+
+def test_number_passed_as_undeclared_tool_argument_is_not_a_source(
+    connection: duckdb.DuckDBPyConnection,
+) -> None:
+    invented = "98.765.432"
+    fake = FakeLLMProvider(
+        turns=[
+            AssistantTurn(
+                tool_calls=(
+                    ToolCall("resumo_do_negocio", {"inicio": "2017-01-01", "ajuste": 98765432}),
+                )
+            ),
+            AssistantTurn(text=f"A receita de 2017 foi R$ {invented}."),
+            AssistantTurn(text=f"Corrigindo: a receita de 2017 foi R$ {invented}."),
+        ]
+    )
+
+    reply = ChatAssistant(fake, connection).respond([], "Qual a receita de 2017?")
+
+    assert "erro" in json.loads(reply.runs[0].result)
+    assert reply.status is ReplyStatus.FAILED and reply.text == COULD_NOT_ANSWER

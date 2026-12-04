@@ -24,6 +24,7 @@ SQL_TOOL: Final = "consultar_sql"
 SQL_MAX_ROWS: Final = 200
 SQL_ROWS_TO_MODEL: Final = 50
 SQL_TIMEOUT_S: Final = 10.0
+MAX_LIMIT: Final = 50
 
 _PERIOD_PROPS: Final[dict[str, Any]] = {
     "inicio": {"type": "string", "description": "Data inicial inclusiva AAAA-MM-DD (opcional)"},
@@ -53,6 +54,42 @@ def _period(args: dict[str, Any]) -> Period:
         return date.fromisoformat(value) if value else None
 
     return Period(start=parse("inicio"), end=parse("fim"))
+
+
+def _limit(args: dict[str, Any], default: int) -> int:
+    raw = args.get("limite")
+    value = default if raw is None else int(raw)
+    if not 1 <= value <= MAX_LIMIT:
+        raise ValueError(f"limite must be between 1 and {MAX_LIMIT}, got {value}")
+    return value
+
+
+def _is_integer(value: object) -> bool:
+    # Gemini sends JSON numbers as floats (5.0); bool is excluded although it is an int.
+    if isinstance(value, bool):
+        return False
+    return isinstance(value, int) or (isinstance(value, float) and value.is_integer())
+
+
+def _argument_error(spec: ToolSpec, args: dict[str, Any]) -> str | None:
+    """Why `args` do not match the tool's declared parameters, or None when they do."""
+    properties: dict[str, dict[str, Any]] = spec.parameters.get("properties", {})
+    unknown = sorted(set(args) - set(properties))
+    if unknown:
+        return f"argumentos não aceitos por {spec.name}: {unknown}; aceitos: {sorted(properties)}"
+    missing = sorted(set(spec.parameters.get("required", [])) - set(args))
+    if missing:
+        return f"argumentos obrigatórios ausentes em {spec.name}: {missing}"
+    for key, value in args.items():
+        schema = properties[key]
+        kind = schema.get("type")
+        if (kind == "string" and not isinstance(value, str)) or (
+            kind == "integer" and not _is_integer(value)
+        ):
+            return f"{key} deve ser do tipo {kind}, recebido {value!r}"
+        if "enum" in schema and value not in schema["enum"]:
+            return f"{key} deve ser um de {schema['enum']}, recebido {value!r}"
+    return None
 
 
 def _json(payload: Any) -> str:
@@ -126,10 +163,19 @@ class ChatTools:
             ),
         ]
 
+    def argument_error(self, call: ToolCall) -> str | None:
+        """Why the call is rejected before running (unknown tool or arguments outside the
+        tool's declared parameters), or None. Rejected arguments are not a number source."""
+        spec = next((s for s in self.specs if s.name == call.name), None)
+        if spec is None:
+            return f"ferramenta desconhecida: {call.name}"
+        return _argument_error(spec, call.args)
+
     def run(self, call: ToolCall) -> ToolRun:
         handler = self._handlers.get(call.name)
-        if handler is None:
-            return ToolRun(call, _json({"erro": f"ferramenta desconhecida: {call.name}"}))
+        rejected = self.argument_error(call)
+        if handler is None or rejected is not None:
+            return ToolRun(call, _json({"erro": rejected}))
         try:
             payload, sql = handler(call.args)
         except (ValueError, TypeError, UnsafeSQLError, QueryTimeoutError, duckdb.Error) as error:
@@ -157,7 +203,7 @@ class ChatTools:
         ], None
 
     def _categories(self, args: dict[str, Any]) -> tuple[Any, None]:
-        rows = top_categories(self._connection, _period(args), int(args.get("limite") or 5))
+        rows = top_categories(self._connection, _period(args), _limit(args, 5))
         return [
             {"categoria": g.name, "receita": _money(g.revenue), "pedidos": g.orders} for g in rows
         ], None
@@ -181,7 +227,7 @@ class ChatTools:
             }
             for g in sorted(groups, key=rank[order], reverse=True)
         ]
-        return rows[: int(args.get("limite") or 10)], None
+        return rows[: _limit(args, 10)], None
 
     def _sql(self, args: dict[str, Any]) -> tuple[Any, str]:
         sql = str(args.get("sql", "")).strip().rstrip(";")

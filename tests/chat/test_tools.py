@@ -159,3 +159,30 @@ def test_unknown_state_order_is_an_error_result(tools: ChatTools) -> None:
     out = _run(tools, "receita_por_estado", ordenar_por="nota")
     assert isinstance(out, dict)
     assert "ordenar_por" in out["erro"]
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("resumo_do_negocio", {"inicio": "2017-01-01", "ajuste": 98765432}),
+        ("top_categorias", {"limite": 0}),
+        ("top_categorias", {"limite": 51}),
+        ("top_categorias", {"limite": 2.5}),
+        ("top_categorias", {"limite": True}),
+        ("receita_por_estado", {"ordenar_por": "lucro"}),
+        (SQL_TOOL, {}),
+    ],
+)
+def test_arguments_outside_the_declared_parameters_are_rejected(
+    tools: ChatTools, name: str, args: dict[str, object]
+) -> None:
+    assert "erro" in json.loads(tools.run(ToolCall(name, args)).result)
+
+
+def test_integer_sent_as_float_is_accepted(tools: ChatTools) -> None:
+    # Gemini sends JSON numbers as floats.
+    call = ToolCall("top_categorias", {"limite": 2.0})
+
+    assert tools.argument_error(call) is None
+    out = json.loads(tools.run(call).result)
+    assert isinstance(out, list) and len(out) == 2

@@ -103,10 +103,16 @@ class ChatAssistant:
             ReplyStatus.FAILED, COULD_NOT_ANSWER, runs, [*history, Message.user(question)]
         )
 
-    @staticmethod
-    def _sources(messages: Sequence[Message], system: str) -> set[Decimal]:
-        """Tool results, the user's words, tool arguments and the system prompt (data range)."""
+    def _sources(self, messages: Sequence[Message], system: str) -> set[Decimal]:
+        """Tool results, the user's words, accepted tool arguments and the system prompt
+        (data range). Arguments a tool rejected are not a source: otherwise a number the
+        model invents could be grounded by passing it as an undeclared argument."""
         results = [m.result for m in messages if m.role == "tool" and m.result is not None]
         texts = [system, *(m.text for m in messages if m.role == "user")]
-        texts += [json.dumps(c.args) for m in messages for c in m.tool_calls]
+        texts += [
+            json.dumps(c.args)
+            for m in messages
+            for c in m.tool_calls
+            if self._tools.argument_error(c) is None
+        ]
         return source_numbers(results, texts)
