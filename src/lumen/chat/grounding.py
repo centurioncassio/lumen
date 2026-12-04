@@ -44,7 +44,7 @@ _APPROX_CUE = re.compile(
 )
 
 
-def _numbers_in(value: Any, found: set[Decimal]) -> None:
+def _numbers_in(value: Any, found: set[Decimal]) -> None:  # Any: JSON payload
     if isinstance(value, bool) or value is None:
         return
     if isinstance(value, int | float | Decimal):

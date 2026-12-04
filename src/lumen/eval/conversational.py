@@ -85,7 +85,7 @@ def load_set(path: Path = DEFAULT_SET) -> list[Conversation]:
 def kpi_numbers(connection: duckdb.DuckDBPyConnection) -> set[Decimal]:
     """Every number the KPI tools return for the whole period and for each year."""
     tools = ChatTools(connection)
-    periods: list[dict[str, Any]] = [{}]
+    periods: list[dict[str, Any]] = [{}]  # Any: DuckDB cell/JSON
     periods += [{"inicio": f"{y}-01-01", "fim": f"{y}-12-31"} for y in _YEARS]
     results: list[str] = []
     for period in periods:
@@ -99,12 +99,14 @@ def kpi_numbers(connection: duckdb.DuckDBPyConnection) -> set[Decimal]:
     return source_numbers(results, [])
 
 
-def reference_values(connection: duckdb.DuckDBPyConnection, sql: str) -> list[Any]:
+def reference_values(
+    connection: duckdb.DuckDBPyConnection, sql: str
+) -> list[Any]:  # Any: DuckDB cell/JSON
     rows = connection.execute(validate_select(sql)).fetchall()
     return [value for row in rows for value in row if value is not None]
 
 
-def _cites(text: str, value: Any) -> bool:
+def _cites(text: str, value: Any) -> bool:  # Any: DuckDB cell/JSON
     if isinstance(value, str):
         return value.lower() in text.lower()
     number = Decimal(str(value))
@@ -118,7 +120,7 @@ def score_turn(
     question: str,
     answered: bool,
     text: str,
-    reference: Sequence[Any],
+    reference: Sequence[Any],  # Any: DuckDB cell/JSON
     kpis: set[Decimal],
     latency_s: float,
 ) -> TurnOutcome:

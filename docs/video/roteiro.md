@@ -9,16 +9,16 @@
 |---|---|
 | [narracao.json](narracao.json) | Fonte única: falas, telas e o segundo em que cada trecho termina |
 | [take_guia.py](take_guia.py) | Grava a tela sem som, nos tempos do JSON. Desenha o cursor e termina no cartão de resultados |
-| [montar_rascunho.py](montar_rascunho.py) | Junta o take com a voz neural pt-BR (edge-tts, precisa de internet) e as legendas em `dist/video/rascunho.mp4`. Serve só de guia de ritmo |
+| [montar_video.py](montar_video.py) | Junta o take com a voz neural pt-BR (edge-tts, precisa de internet) e as legendas em `dist/video/video_guia.mp4`. Serve só de guia de ritmo |
 
 Como gerar (app rodando com `LUMEN_LLM_PROVIDER=hybrid uv run streamlit run streamlit_app.py`):
 ```
 uv run --with playwright python docs/video/take_guia.py
-uv run --with edge-tts python docs/video/montar_rascunho.py
+uv run --with edge-tts python docs/video/montar_video.py
 ```
 
 ## Sequência e fala
-A coluna "Fala" traz o texto do rascunho. Na sua voz, pode falar com suas palavras, mas os números e a ordem continuam os mesmos.
+A coluna "Fala" traz o texto do vídeo-guia. Na sua voz, pode falar com suas palavras, mas os números e a ordem continuam os mesmos.
 
 | Tempo | Tela | Fala | Fonte |
 |---|---|---|---|
@@ -48,9 +48,9 @@ A coluna "Fala" traz o texto do rascunho. Na sua voz, pode falar com suas palavr
 - **Nenhum número sem fonte:** cada número falado está na coluna "Fonte".
 
 ## Gravando a sua voz
-- Abra o `rascunho.mp4`, ouça uma vez e grave falando junto com a legenda, no mesmo ritmo ou um pouco mais rápido.
+- Abra o `video_guia.mp4`, ouça uma vez e grave falando junto com a legenda, no mesmo ritmo ou um pouco mais rápido.
 - Microfone de fone de ouvido serve. Grave num cômodo pequeno, longe do ventilador, a um palmo da boca.
-- Para trocar o áudio sem refazer a tela: `ffmpeg -i rascunho.mp4 -i sua_voz.m4a -map 0:v -map 1:a -c:v copy -shortest final.mp4`.
+- Para trocar o áudio sem refazer a tela: `ffmpeg -i video_guia.mp4 -i sua_voz.m4a -map 0:v -map 1:a -c:v copy -shortest final.mp4`.
 - Ou edite `narracao.json` com o seu texto e regenere: tela, tempos e legendas acompanham.
 
 ## Perguntas da demo (conferidas)

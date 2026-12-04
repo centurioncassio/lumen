@@ -27,7 +27,7 @@ SQL_TIMEOUT_S: Final = 10.0
 # Covers every category (74) and state (27) while bounding what the model can ask for.
 MAX_LIMIT: Final = 100
 
-_PERIOD_PROPS: Final[dict[str, Any]] = {
+_PERIOD_PROPS: Final[dict[str, Any]] = {  # Any: LLM JSON
     "inicio": {"type": "string", "description": "Data inicial inclusiva AAAA-MM-DD (opcional)"},
     "fim": {"type": "string", "description": "Data final inclusiva AAAA-MM-DD (opcional)"},
 }
@@ -49,7 +49,7 @@ def _money(value: Decimal | None) -> float | None:
 _STATE_ORDER: Final = ("receita", "pedidos", "ticket_medio")
 
 
-def _period(args: dict[str, Any]) -> Period:
+def _period(args: dict[str, Any]) -> Period:  # Any: LLM JSON
     def parse(key: str) -> date | None:
         value = args.get(key)
         return date.fromisoformat(value) if value else None
@@ -57,7 +57,7 @@ def _period(args: dict[str, Any]) -> Period:
     return Period(start=parse("inicio"), end=parse("fim"))
 
 
-def _limit(args: dict[str, Any], default: int) -> int:
+def _limit(args: dict[str, Any], default: int) -> int:  # Any: LLM JSON
     raw = args.get("limite")
     value = default if raw is None else int(raw)
     if not 1 <= value <= MAX_LIMIT:
@@ -72,9 +72,9 @@ def _is_integer(value: object) -> bool:
     return isinstance(value, int) or (isinstance(value, float) and value.is_integer())
 
 
-def _argument_error(spec: ToolSpec, args: dict[str, Any]) -> str | None:
+def _argument_error(spec: ToolSpec, args: dict[str, Any]) -> str | None:  # Any: LLM JSON
     """Why `args` do not match the tool's declared parameters, or None when they do."""
-    properties: dict[str, dict[str, Any]] = spec.parameters.get("properties", {})
+    properties: dict[str, dict[str, Any]] = spec.parameters.get("properties", {})  # Any: LLM JSON
     unknown = sorted(set(args) - set(properties))
     if unknown:
         return f"argumentos não aceitos por {spec.name}: {unknown}; aceitos: {sorted(properties)}"
@@ -93,14 +93,16 @@ def _argument_error(spec: ToolSpec, args: dict[str, Any]) -> str | None:
     return None
 
 
-def _json(payload: Any) -> str:
+def _json(payload: Any) -> str:  # Any: LLM JSON
     return json.dumps(payload, ensure_ascii=False, default=str)
 
 
 class ChatTools:
     def __init__(self, connection: duckdb.DuckDBPyConnection) -> None:
         self._connection = connection
-        self._handlers: dict[str, Callable[[dict[str, Any]], tuple[Any, str | None]]] = {
+        self._handlers: dict[
+            str, Callable[[dict[str, Any]], tuple[Any, str | None]]  # Any: LLM JSON
+        ] = {
             "resumo_do_negocio": self._summary,
             "receita_mensal": self._monthly,
             "top_categorias": self._categories,
@@ -183,7 +185,7 @@ class ChatTools:
             return ToolRun(call, _json({"erro": str(error)}), call.args.get("sql"))
         return ToolRun(call, _json(payload), sql)
 
-    def _summary(self, args: dict[str, Any]) -> tuple[Any, None]:
+    def _summary(self, args: dict[str, Any]) -> tuple[Any, None]:  # Any: LLM JSON
         s = summary(self._connection, _period(args))
         return {
             "receita": _money(s.revenue),
@@ -196,20 +198,20 @@ class ChatTools:
             "nota_media": round(s.average_review, 2) if s.average_review is not None else None,
         }, None
 
-    def _monthly(self, args: dict[str, Any]) -> tuple[Any, None]:
+    def _monthly(self, args: dict[str, Any]) -> tuple[Any, None]:  # Any: LLM JSON
         rows = monthly_revenue(self._connection, _period(args))
         return [
             {"mes": m.month.strftime("%Y-%m"), "receita": _money(m.revenue), "pedidos": m.orders}
             for m in rows
         ], None
 
-    def _categories(self, args: dict[str, Any]) -> tuple[Any, None]:
+    def _categories(self, args: dict[str, Any]) -> tuple[Any, None]:  # Any: LLM JSON
         rows = top_categories(self._connection, _period(args), _limit(args, 5))
         return [
             {"categoria": g.name, "receita": _money(g.revenue), "pedidos": g.orders} for g in rows
         ], None
 
-    def _states(self, args: dict[str, Any]) -> tuple[Any, None]:
+    def _states(self, args: dict[str, Any]) -> tuple[Any, None]:  # Any: LLM JSON
         order = str(args.get("ordenar_por") or "receita")
         if order not in _STATE_ORDER:
             raise ValueError(f"ordenar_por must be one of {sorted(_STATE_ORDER)}, got {order!r}")
@@ -230,7 +232,7 @@ class ChatTools:
         ]
         return rows[: _limit(args, 10)], None
 
-    def _sql(self, args: dict[str, Any]) -> tuple[Any, str]:
+    def _sql(self, args: dict[str, Any]) -> tuple[Any, str]:  # Any: LLM JSON
         sql = str(args.get("sql", "")).strip().rstrip(";")
         safe = validate_select(sql)
         reject_order_fan_out(safe)
