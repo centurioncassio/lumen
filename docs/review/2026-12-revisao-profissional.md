@@ -104,7 +104,18 @@ Escopo: `src/`, `tests/`, `transform/`, scripts, CI e docs. Fase 1: só diagnós
 | A2, B2 | Corrigido no PR #119 |
 | A3, M2 | Corrigido no PR #121 |
 | M3 | Proteção da `main` ativada em 2026-12-04 (CI "Lint, tipos e testes" obrigatório, merge só por PR, inclusive admins) |
-| M1 | PR #122 (em revisão) |
-| M4, B1, B4 | Este PR |
+| M1 | Corrigido no PR #122 |
+| M4, B1, B4 | Corrigido no PR #123 |
 
 Ressalvas abertas: issue #120.
+
+Todo PR de código passou por revisor Opus independente. Reprovaram na 1ª rodada e foram corrigidos: #118, #122 e #123.
+
+## Verificação final (fase 3, `main` em 32001ea)
+| Gate | Antes | Depois |
+|---|---|---|
+| ruff check / format | verde | verde |
+| mypy --strict | 103 arquivos, 0 erros | 106 arquivos, 0 erros |
+| pytest | 243 passed | **279 passed** |
+| Cobertura (`pytest --cov=lumen`) | 91% | **92%** |
+| pip-audit | 0 vulnerabilidades | 0 vulnerabilidades |
