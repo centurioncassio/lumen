@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 import lumen.llm.factory as factory
@@ -14,6 +15,8 @@ def app_env(sample_marts_db: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     # The apps below replace factory functions in-process; restore them after each test.
     monkeypatch.setattr(factory, "build_provider", factory.build_provider)
     monkeypatch.setattr(factory, "build_hybrid", factory.build_hybrid)
+    # The daily quota lives in st.cache_resource, shared by every AppTest of the process.
+    st.cache_resource.clear()
     return sample_marts_db
 
 
@@ -98,7 +101,7 @@ def test_hybrid_mode_counts_free_questions_per_session(tmp_path: Path) -> None:
 
         offline = OfflineProvider(ResponseStore(Path(recordings)))
         factory.build_hybrid = lambda env=None: factory.HybridProviders(
-            offline, st.session_state["fake"], 1
+            offline, st.session_state["fake"], 1, 100
         )
         chat_page()
 
@@ -176,3 +179,57 @@ def test_suggestions_send_the_question_and_follow_ups_skip_the_one_asked() -> No
     follow_ups = [b.label for b in app.button if b.key and b.key.startswith("follow_up_")]
     assert follow_ups
     assert all("maior ticket" not in f for f in follow_ups)
+
+
+def _hybrid_with_daily_limit(recordings: str) -> None:
+    """Hybrid chat with plenty of per-session questions and a daily limit of one."""
+    import streamlit as st
+
+    import lumen.llm.factory as factory
+    from lumen.dashboard.app import chat_page
+    from lumen.llm.conversation import AssistantTurn
+    from lumen.llm.fake import FakeLLMProvider
+    from lumen.llm.offline import OfflineProvider
+    from lumen.llm.store import ResponseStore
+
+    if "fake" not in st.session_state:
+        st.session_state["fake"] = FakeLLMProvider(turns=[AssistantTurn(text="Resposta livre.")])
+    from pathlib import Path
+
+    offline = OfflineProvider(ResponseStore(Path(recordings)))
+    factory.build_hybrid = lambda env=None: factory.HybridProviders(
+        offline, st.session_state["fake"], 5, 1
+    )
+    chat_page()
+
+
+@pytest.mark.usefixtures("app_env")
+def test_daily_limit_holds_across_sessions(tmp_path: Path) -> None:
+    recordings = str(tmp_path / "llm.json")
+    first = AppTest.from_function(_hybrid_with_daily_limit, args=(recordings,)).run(timeout=30)
+    first.chat_input[0].set_value("Oi").run(timeout=30)
+    assert not first.exception, first.exception
+    assert len(first.session_state["fake"].conversations) == 1
+
+    # A reload (F5) or a new tab is a new session: it must not get a fresh daily limit.
+    second = AppTest.from_function(_hybrid_with_daily_limit, args=(recordings,)).run(timeout=30)
+    second.chat_input[0].set_value("Tudo bem?").run(timeout=30)
+
+    assert not second.exception, second.exception
+    assert any("limite diário" in m.value for m in second.markdown)
+    assert second.session_state["fake"].conversations == []
+    assert second.session_state["chat_free_used"] == 0
+
+
+@pytest.mark.usefixtures("app_env")
+def test_chat_inputs_cap_the_question_length(tmp_path: Path) -> None:
+    from lumen.dashboard.app import CHAT_MAX_CHARS
+
+    app = AppTest.from_function(_hybrid_with_daily_limit, args=(str(tmp_path / "l.json"),))
+    app.run(timeout=30)
+    assert app.chat_input(key="chat_input_welcome").proto.max_chars == CHAT_MAX_CHARS
+    app.chat_input[0].set_value("Oi").run(timeout=30)
+
+    assert not app.exception, app.exception
+    assert app.chat_input(key="chat_input").proto.max_chars == CHAT_MAX_CHARS
+    assert CHAT_MAX_CHARS == 500

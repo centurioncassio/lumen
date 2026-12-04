@@ -8,6 +8,7 @@ import pytest
 
 from lumen.chat.assistant import ChatAssistant, ReplyStatus
 from lumen.chat.demo import HybridChat
+from lumen.chat.quota import DailyQuota
 from lumen.llm.conversation import AssistantTurn, Message
 from lumen.llm.fake import FakeLLMProvider
 from lumen.llm.offline import OfflineProvider, RecordingProvider
@@ -40,8 +41,10 @@ def _chat(
     offline: OfflineProvider,
     real: FakeLLMProvider | None,
     free_questions: int = 2,
+    quota: DailyQuota | None = None,
 ) -> HybridChat:
-    return HybridChat(connection, offline, real, free_questions, [EXAMPLE])
+    daily = DailyQuota(100) if quota is None else quota
+    return HybridChat(connection, offline, real, free_questions, [EXAMPLE], daily)
 
 
 def test_recorded_question_does_not_call_the_real_provider(
@@ -108,3 +111,35 @@ def test_example_after_other_questions_still_uses_recordings(
     assert result.reply.history[:2] == earlier
     assert result.reply.history[2] == Message.user(EXAMPLE)
     assert result.reply.history[-1].text == RECORDED_ANSWER
+
+
+def test_daily_limit_refuses_without_calling_once_exhausted(
+    connection: duckdb.DuckDBPyConnection, offline: OfflineProvider
+) -> None:
+    real = FakeLLMProvider(turns=[AssistantTurn(text="Olá!"), AssistantTurn(text="Oi!")])
+    chat = _chat(connection, offline, real, free_questions=10, quota=DailyQuota(2))
+
+    first = chat.respond([], "Oi", free_used=0)
+    second = chat.respond([], "Tudo bem?", free_used=0)
+    third = chat.respond([], "E aí?", free_used=0)
+
+    assert first.used_free_question
+    assert second.used_free_question
+    assert third.reply.status is ReplyStatus.FAILED
+    assert "limite diário" in third.reply.text
+    assert EXAMPLE in third.reply.text
+    assert not third.used_free_question
+    assert len(real.conversations) == 2
+
+
+def test_recorded_question_does_not_consume_the_daily_limit(
+    connection: duckdb.DuckDBPyConnection, offline: OfflineProvider
+) -> None:
+    real = FakeLLMProvider(turns=[AssistantTurn(text="Olá!")])
+    chat = _chat(connection, offline, real, quota=DailyQuota(1))
+
+    chat.respond([], EXAMPLE, free_used=0)
+    result = chat.respond([], "Oi", free_used=0)
+
+    assert result.used_free_question
+    assert len(real.conversations) == 1

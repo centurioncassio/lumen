@@ -26,3 +26,11 @@ A demo pública não pode depender da cota gratuita do Gemini nem deixar a chave
 ## Consequências
 - Implementação: #65.
 - O deploy (#61) precisa dos secrets `GEMINI_API_KEY` e `GEMINI_MODEL`.
+
+## Adendo (2026-12-04): teto global diário
+Decisão do responsável técnico em 2026-12-04, implementada na #115.
+- O limite por sessão vivia só no estado da sessão: recarregar a página ou abrir outra aba o zerava, e cada pergunta livre faz até 7 chamadas ao Gemini.
+- Mantém-se o limite por sessão e soma-se um **teto diário por processo** (dia em UTC), compartilhado por todas as sessões: `LUMEN_DEMO_DAILY_FREE_QUESTIONS`, padrão 100 (premissa, não medição).
+- Esgotado o teto, o chat recusa sem chamar o provedor e sugere as perguntas de exemplo. Perguntas respondidas pelas gravações não consomem o teto.
+- Cada pergunta digitada fica limitada a 500 caracteres.
+- O contador vive em memória: reiniciar o processo o zera.

@@ -63,6 +63,8 @@ def _required(env: Mapping[str, str], key: str) -> str:
 
 
 DEFAULT_FREE_QUESTIONS = 5
+# Premise, not a measurement: 100 free questions a day, each up to 7 Gemini calls.
+DEFAULT_DAILY_FREE_QUESTIONS = 100
 
 
 @dataclass(frozen=True)
@@ -73,22 +75,29 @@ class HybridProviders:
     # None when GEMINI_API_KEY/GEMINI_MODEL are not set: only recorded questions work.
     real: LLMProvider | None
     free_questions: int
+    # Free questions per UTC day, shared by every session of the process.
+    daily_free_questions: int
 
 
 def build_hybrid(env: Mapping[str, str] | None = None) -> HybridProviders | None:
     """With LUMEN_LLM_PROVIDER=hybrid, the recordings plus Gemini and the per-session limit
-    of free questions (LUMEN_DEMO_FREE_QUESTIONS); otherwise None."""
+    of free questions (LUMEN_DEMO_FREE_QUESTIONS) and the daily limit for the whole process
+    (LUMEN_DEMO_DAILY_FREE_QUESTIONS); otherwise None."""
     env = os.environ if env is None else env
     if env.get("LUMEN_LLM_PROVIDER") != "hybrid":
         return None
-    raw_limit = env.get("LUMEN_DEMO_FREE_QUESTIONS", "").strip() or str(DEFAULT_FREE_QUESTIONS)
-    if not raw_limit.isdigit():
-        raise ConfigurationError(
-            f"LUMEN_DEMO_FREE_QUESTIONS must be a non-negative integer, got {raw_limit!r}"
-        )
+    free_questions = _non_negative(env, "LUMEN_DEMO_FREE_QUESTIONS", DEFAULT_FREE_QUESTIONS)
+    daily = _non_negative(env, "LUMEN_DEMO_DAILY_FREE_QUESTIONS", DEFAULT_DAILY_FREE_QUESTIONS)
     recordings = ResponseStore(Path(env.get("LUMEN_LLM_RECORDINGS", DEFAULT_RECORDINGS)))
     try:
         real: LLMProvider | None = build_provider({**env, "LUMEN_LLM_PROVIDER": "gemini"})
     except ConfigurationError:
         real = None
-    return HybridProviders(OfflineProvider(recordings), real, int(raw_limit))
+    return HybridProviders(OfflineProvider(recordings), real, free_questions, daily)
+
+
+def _non_negative(env: Mapping[str, str], key: str, default: int) -> int:
+    raw = env.get(key, "").strip() or str(default)
+    if not raw.isdigit():
+        raise ConfigurationError(f"{key} must be a non-negative integer, got {raw!r}")
+    return int(raw)
