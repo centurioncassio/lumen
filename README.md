@@ -3,8 +3,9 @@
 > Um gestor pergunta em português ("como foram as vendas em 2017?") e recebe a resposta em segundos, com números conferidos e o cálculo à vista, sem depender de alguém técnico.
 
 [![CI](https://github.com/centurioncassio/lumen/actions/workflows/ci.yml/badge.svg)](https://github.com/centurioncassio/lumen/actions/workflows/ci.yml)
+[![Demo no Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://lumen-vertex.streamlit.app)
 
-**Status:** M3 Vitrine. A demo pública está em preparação ([#61](../../issues/61)). Acompanhe em [Milestones](../../milestones).
+**Demo pública:** [lumen-vertex.streamlit.app](https://lumen-vertex.streamlit.app), sem login. As 4 perguntas de exemplo respondem pelas gravações; perguntas livres usam o Gemini, com limite por sessão e teto diário ([ADR-0013](docs/adr/0013-llm-na-demo-publica.md)). Sem visitas, o app dorme; o primeiro acesso pode levar alguns segundos para acordar.
 
 ## Em 30 segundos
 - **Problema:** na Vertex Store (e-commerce fictício, com dados reais da Olist), qualquer pergunta de negócio depende de um analista. Os dados ficam espalhados em 9 tabelas brutas, sem garantia de qualidade.
