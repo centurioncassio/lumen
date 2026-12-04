@@ -1,8 +1,9 @@
 """Hybrid chat for the public demo (ADR-0013): recordings first, then the real provider.
 
 A question answered entirely from recordings is free. Any other question goes to the real
-provider and counts against a per-session limit; past the limit, or with no real provider,
-the chat says so and suggests the example questions, without calling the provider.
+provider and counts against a per-session limit and a process-wide daily limit; past either
+limit, or with no real provider, the chat says so and suggests the example questions, without
+calling the provider.
 """
 
 from collections.abc import Sequence
@@ -12,6 +13,7 @@ from typing import Final
 import duckdb
 
 from lumen.chat.assistant import AssistantReply, ChatAssistant, ReplyStatus
+from lumen.chat.quota import DailyQuota
 from lumen.llm.conversation import AssistantTurn, Message, ToolSpec
 from lumen.llm.offline import NotRecordedError
 from lumen.llm.provider import LLMProvider
@@ -19,6 +21,10 @@ from lumen.llm.provider import LLMProvider
 LIMIT_REACHED: Final = (
     "Você atingiu o limite de {limit} perguntas livres desta sessão. As perguntas de exemplo "
     "continuam respondendo: {examples}."
+)
+DAILY_LIMIT_REACHED: Final = (
+    "A demo atingiu o limite diário de perguntas livres. Tente de novo amanhã; as perguntas "
+    "de exemplo continuam respondendo: {examples}."
 )
 AI_UNAVAILABLE: Final = (
     "A IA não está disponível nesta demo agora. As perguntas de exemplo continuam "
@@ -69,11 +75,13 @@ class HybridChat:
         real: LLMProvider | None,
         free_questions: int,
         examples: Sequence[str],
+        daily_quota: DailyQuota,
     ) -> None:
         self._offline = _MissTracker(offline)
         self._recorded = ChatAssistant(self._offline, connection)
         self._real = ChatAssistant(real, connection) if real is not None else None
         self._free_questions = free_questions
+        self._daily_quota = daily_quota
         self._examples = "; ".join(f'"{q}"' for q in examples)
 
     def respond(self, history: Sequence[Message], question: str, free_used: int) -> DemoReply:
@@ -84,6 +92,9 @@ class HybridChat:
             return self._refuse(history, question, AI_UNAVAILABLE.format(examples=self._examples))
         if free_used >= self._free_questions:
             message = LIMIT_REACHED.format(limit=self._free_questions, examples=self._examples)
+            return self._refuse(history, question, message)
+        if not self._daily_quota.try_consume():
+            message = DAILY_LIMIT_REACHED.format(examples=self._examples)
             return self._refuse(history, question, message)
         return DemoReply(self._real.respond(history, question), used_free_question=True)
 

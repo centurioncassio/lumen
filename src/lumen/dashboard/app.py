@@ -33,6 +33,7 @@ from lumen.quality.report import QualityReport, Status, build_report
 from lumen.settings import duckdb_path, open_readonly
 
 if TYPE_CHECKING:
+    from lumen.chat.quota import DailyQuota
     from lumen.chat.tools import ToolRun
     from lumen.llm.conversation import Message
 
@@ -44,6 +45,14 @@ def _db_key() -> str:
 @st.cache_resource
 def _connection(db_path: str) -> duckdb.DuckDBPyConnection:
     return open_readonly(Path(db_path))
+
+
+@st.cache_resource
+def _daily_quota(limit: int) -> "DailyQuota":
+    """One daily quota per process, shared by every session (a reload does not reset it)."""
+    from lumen.chat.quota import DailyQuota
+
+    return DailyQuota(limit)
 
 
 @st.cache_data(show_spinner=False)
@@ -493,6 +502,8 @@ FOLLOW_UPS = {
 }
 DEFAULT_FOLLOW_UPS = ("Me dá um resumo geral da empresa", "Como estão as entregas?")
 _TYPING_DELAY_S = 0.012
+# Caps what a visitor can send per question (and so the prompt size).
+CHAT_MAX_CHARS = 500
 CHAT_PLACEHOLDER = "Pergunte sobre vendas, entregas, categorias, clientes..."
 
 
@@ -553,7 +564,7 @@ def _welcome(free_left: int | None) -> str | None:
             "<div class='lm-hero-title'>Em que posso ajudar com os dados hoje?</div>"
             f"<div class='lm-hero-sub'>{escape(note)}</div></div>"
         )
-        typed = st.chat_input(CHAT_PLACEHOLDER, key="chat_input_welcome")
+        typed = st.chat_input(CHAT_PLACEHOLDER, key="chat_input_welcome", max_chars=CHAT_MAX_CHARS)
         with st.container(key="lm-suggestions"):
             for i, (icon, _title, question) in enumerate(SUGGESTIONS):
                 st.button(
@@ -608,7 +619,12 @@ def chat_page() -> None:
                 return assistant.respond(history, question)
         else:
             demo = HybridChat(
-                connection, hybrid.offline, hybrid.real, hybrid.free_questions, EXAMPLE_QUESTIONS
+                connection,
+                hybrid.offline,
+                hybrid.real,
+                hybrid.free_questions,
+                EXAMPLE_QUESTIONS,
+                _daily_quota(hybrid.daily_free_questions),
             )
             used_so_far: int = st.session_state.get("chat_free_used", 0)
             free_left = max(hybrid.free_questions - used_so_far, 0)
@@ -666,7 +682,7 @@ def chat_page() -> None:
         with st.container(key="lm-scroll"):
             st.html(_SCROLL_TO_LAST_QUESTION, unsafe_allow_javascript=True)
 
-    typed = st.chat_input(CHAT_PLACEHOLDER, key="chat_input")
+    typed = st.chat_input(CHAT_PLACEHOLDER, key="chat_input", max_chars=CHAT_MAX_CHARS)
     question = typed or pending
     if not question:
         return
