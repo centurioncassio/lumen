@@ -1,10 +1,10 @@
-"""Draft demo video: screen take + neural synthetic narration + burned-in subtitles.
+"""Demo video with guide narration: screen take + neural synthetic narration + burned-in subtitles.
 
-The synthetic voice is only a guide for timing; the final video uses a human narration.
+The synthetic narration is only a guide; the final narration is human.
 Run docs/video/take_guia.py first, then (ffmpeg with libass on PATH; the voice comes from
 Microsoft's online neural TTS through the edge-tts package, so it needs internet):
-    uv run --with edge-tts python docs/video/montar_rascunho.py [take_dir]
-Writes take_dir/rascunho.mp4 (default take_dir: dist/video).
+    uv run --with edge-tts python docs/video/montar_video.py [take_dir]
+Writes take_dir/video_guia.mp4 (default take_dir: dist/video).
 """
 
 import json
@@ -90,7 +90,7 @@ def main() -> None:
         f"{delays}{mix}amix=inputs={len(starts)}:normalize=0[voice];"
         f"[0:v]subtitles=legendas.srt:force_style='{style}'[v]"
     )
-    out = TAKE_DIR / "rascunho.mp4"
+    out = TAKE_DIR / "video_guia.mp4"
     subprocess.run(
         [
             "ffmpeg",

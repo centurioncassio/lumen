@@ -40,6 +40,7 @@ def test_hybrid_is_built_only_when_selected() -> None:
     assert without_key.real is None
     assert without_key.offline.name == "offline"
     assert without_key.free_questions == 5
+    assert without_key.daily_free_questions == 100
 
     with_key = build_hybrid(
         {
@@ -48,14 +49,21 @@ def test_hybrid_is_built_only_when_selected() -> None:
             "GEMINI_MODEL": "m",
             "LUMEN_LLM_CACHE": "0",
             "LUMEN_DEMO_FREE_QUESTIONS": "2",
+            "LUMEN_DEMO_DAILY_FREE_QUESTIONS": "30",
         }
     )
     assert with_key is not None
     assert with_key.real is not None
     assert with_key.real.name == "gemini:m"
     assert with_key.free_questions == 2
+    assert with_key.daily_free_questions == 30
 
 
 def test_hybrid_rejects_invalid_limit() -> None:
     with pytest.raises(ConfigurationError, match="LUMEN_DEMO_FREE_QUESTIONS"):
         build_hybrid({"LUMEN_LLM_PROVIDER": "hybrid", "LUMEN_DEMO_FREE_QUESTIONS": "muitas"})
+
+
+def test_hybrid_rejects_invalid_daily_limit() -> None:
+    with pytest.raises(ConfigurationError, match="LUMEN_DEMO_DAILY_FREE_QUESTIONS"):
+        build_hybrid({"LUMEN_LLM_PROVIDER": "hybrid", "LUMEN_DEMO_DAILY_FREE_QUESTIONS": "-1"})

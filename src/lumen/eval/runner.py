@@ -58,7 +58,7 @@ def load_eval_set(path: Path = DEFAULT_EVAL_SET) -> list[EvalQuestion]:
     return [EvalQuestion(**q) for q in data["questions"]]
 
 
-def _normalize(value: Any) -> Any:
+def _normalize(value: Any) -> Any:  # Any: DuckDB cell
     if isinstance(value, bool) or value is None or isinstance(value, str):
         return value
     if isinstance(value, datetime) and value.time() == datetime.min.time():
@@ -71,7 +71,8 @@ def _normalize(value: Any) -> Any:
 
 
 def results_match(
-    reference: Sequence[tuple[Any, ...]], predicted: Sequence[tuple[Any, ...]]
+    reference: Sequence[tuple[Any, ...]],  # Any: DuckDB cell
+    predicted: Sequence[tuple[Any, ...]],  # Any: DuckDB cell
 ) -> bool:
     if len(reference) != len(predicted):
         return False

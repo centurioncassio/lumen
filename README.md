@@ -106,7 +106,16 @@ uv run pre-commit install        # ativa os checks antes de cada commit
 uv run pytest                    # roda os testes
 ```
 
-### Do zero, com um comando
+### Ver a demo localmente, sem credenciais
+```bash
+git clone https://github.com/centurioncassio/lumen.git && cd lumen
+uv sync
+LUMEN_LLM_PROVIDER=hybrid uv run streamlit run streamlit_app.py   # ou copie o .env.example para .env
+```
+- Sem `data/lumen.duckdb`, o app baixa os marts da GitHub Release pública, fixada por checksum (`deploy/marts_release.json`, `src/lumen/release/fetch.py`).
+- Em modo `hybrid` sem `GEMINI_API_KEY`, as perguntas de exemplo respondem pelas gravações (`recordings/llm.json`).
+
+### Do zero, com o pipeline completo
 Pré-requisitos: [uv](https://docs.astral.sh/uv/) e um token do Kaggle (kaggle.com → Settings → API → Create New Token).
 ```bash
 git clone https://github.com/centurioncassio/lumen.git && cd lumen
@@ -153,7 +162,7 @@ uv run python -m lumen.quality
 ### IA (LLM)
 - Configurada por `.env`: `LUMEN_LLM_PROVIDER` (`gemini`, `groq`, `offline` ou `hybrid`) e as chaves de cada provedor (ver `.env.example`).
 - **Modo offline:** `LUMEN_LLM_PROVIDER=offline` reproduz as respostas reais gravadas em `recordings/llm.json`, sem rede nem chave. Para gravar, rode com `LUMEN_LLM_RECORD=1`. A gravação depende do prompt (que inclui o esquema dos marts): se o esquema mudar, grave de novo.
-- **Modo híbrido (demo pública, ADR-0013):** `LUMEN_LLM_PROVIDER=hybrid` responde primeiro pelas gravações. Pergunta sem gravação vai ao Gemini (`GEMINI_API_KEY`/`GEMINI_MODEL`), até `LUMEN_DEMO_FREE_QUESTIONS` perguntas livres por sessão (padrão 5). Sem chave ou acima do limite, o chat avisa e sugere as perguntas de exemplo.
+- **Modo híbrido (demo pública, ADR-0013):** `LUMEN_LLM_PROVIDER=hybrid` responde primeiro pelas gravações. Pergunta sem gravação vai ao Gemini (`GEMINI_API_KEY`/`GEMINI_MODEL`), até `LUMEN_DEMO_FREE_QUESTIONS` perguntas livres por sessão (padrão 5) e até `LUMEN_DEMO_DAILY_FREE_QUESTIONS` por dia (UTC) somando todas as sessões do processo (padrão 100; premissa, não medição: cada pergunta livre faz até 7 chamadas ao Gemini). Recarregar a página não zera o teto diário. Sem chave ou acima de um dos limites, o chat avisa e sugere as perguntas de exemplo.
 - **Explicação e gráfico no chat antigo:** uma segunda chamada recebe só a pergunta, a SQL e um resumo do resultado (até 20 linhas), nunca a base. Explicação que cite número ausente desse material é descartada. O gráfico aparece para série temporal (linha) ou categorias (barras) e é omitido para valor único.
 - **Cache:** a mesma pergunta ao mesmo provedor é respondida uma vez só (`data/llm_cache.json`, fora do git). Para desligar, use `LUMEN_LLM_CACHE=0`.
 - O código depende só da interface `LLMProvider` ([ADR-0006](docs/adr/0006-integracao-llm.md)). Os testes usam um provedor falso e não fazem chamada real.
@@ -174,7 +183,7 @@ uv run python -m lumen.quality
 
 ### Eval do chat
 - Conjunto versionado: [`evals/chat_eval_v1.json`](evals/chat_eval_v1.json), com 42 perguntas e a SQL de referência de cada uma, seguindo as definições dos ADR-0010 e ADR-0011.
-- Rodar sob demanda (cada pergunta gasta cota do plano gratuito): `uv run python -m lumen.eval`. O cache fica desligado, então toda chamada é real. O relatório completo vai para `evals/results/`.
+- Rodar sob demanda (cada pergunta gasta cota do plano gratuito): `LUMEN_LLM_PROVIDER=gemini uv run python -m lumen.eval` (o eval chama um provedor real: `gemini` ou `groq`; `hybrid` e `offline` não servem). O cache fica desligado, então toda chamada é real. O relatório completo vai para `evals/results/`.
 - **Execution accuracy:** o resultado do chat precisa ter o mesmo número de linhas, e cada coluna da referência precisa bater com uma coluna do chat. A comparação ignora a ordem e o nome das colunas, ignora colunas extras e compara números com 10 dígitos significativos. As linhas continuam pareadas: trocar valores entre linhas conta como erro.
 - **SQL válida:** entre as perguntas em que o modelo escreveu SQL, a fração cuja SQL final passou na trava e executou. **"Não consegui":** a fração sem resposta, por falha, pedido de esclarecimento ou IA indisponível.
 - Limitação conhecida: uma resposta certa em outro formato conta como erro. Ex.: `'2017-11'` no lugar da data `2017-11-01`.
@@ -185,7 +194,7 @@ uv run python -m lumen.quality
 
 ### Eval conversacional (chat novo × antigo)
 - Conjunto: [`evals/chat_eval_conversational_v1.json`](evals/chat_eval_conversational_v1.json), com 6 conversas e 11 turnos. Mistura perguntas amplas ("situação da empresa") e de acompanhamento ("E só em 2018?"), cada turno com uma SQL de referência.
-- Rodar sob demanda: `uv run python -m lumen.eval.conversational`. Roda os dois chats com o mesmo modelo, com o cache desligado. O relatório completo vai para `evals/results/`.
+- Rodar sob demanda: `LUMEN_LLM_PROVIDER=gemini uv run python -m lumen.eval.conversational` (provedor real, como no eval acima). Roda os dois chats com o mesmo modelo, com o cache desligado. O relatório completo vai para `evals/results/`.
 - **Resposta certa:** todos os valores da referência aparecem no texto. A tolerância é a mesma do grounding, que aceita arredondamento e "mil"/"milhões".
 - **Números conferidos:** dos números citados no texto, a fração que bate com um KPI validado (período todo e cada ano), com a referência ou com a própria pergunta.
 - O chat novo mantém o histórico. O antigo responde cada pergunta isolada, como fazia, e o texto dele é a explicação mais a tabela que mostrava.

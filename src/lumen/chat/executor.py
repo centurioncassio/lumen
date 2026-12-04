@@ -14,7 +14,7 @@ class QueryTimeoutError(Exception):
 @dataclass(frozen=True)
 class QueryResult:
     columns: list[str]
-    rows: list[tuple[Any, ...]]
+    rows: list[tuple[Any, ...]]  # Any: DuckDB cell
     truncated: bool
 
 

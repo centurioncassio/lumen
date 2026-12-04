@@ -28,11 +28,11 @@ class ChartSpec:
     y: str
 
 
-def _is_number(value: Any) -> bool:
+def _is_number(value: Any) -> bool:  # Any: DuckDB cell
     return isinstance(value, int | float | Decimal) and not isinstance(value, bool)
 
 
-def _column(result: QueryResult, index: int) -> list[Any]:
+def _column(result: QueryResult, index: int) -> list[Any]:  # Any: DuckDB cell
     return [row[index] for row in result.rows]
 
 

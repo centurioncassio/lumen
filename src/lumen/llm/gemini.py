@@ -117,7 +117,11 @@ class GeminiProvider:
         contents = _to_contents(messages)
         return with_backoff(lambda: _to_turn(self._generate(contents, config)))
 
-    def _generate(self, contents: Any, config: types.GenerateContentConfig) -> Any:
+    def _generate(
+        self,
+        contents: Any,  # Any: untyped SDK object
+        config: types.GenerateContentConfig,
+    ) -> Any:  # Any: untyped SDK object
         return self._call(
             lambda: self._client.models.generate_content(
                 model=self._model, contents=contents, config=config
@@ -138,7 +142,7 @@ class GeminiProvider:
         return text
 
     @staticmethod
-    def _call(request: Callable[[], Any]) -> Any:
+    def _call(request: Callable[[], Any]) -> Any:  # Any: untyped SDK object
         try:
             return request()
         except errors.APIError as error:
@@ -149,7 +153,7 @@ class GeminiProvider:
             raise LLMError(f"Gemini unreachable: {error!r}") from error
 
 
-def _retry_delay_s(details: Any) -> float | None:
+def _retry_delay_s(details: Any) -> float | None:  # Any: untyped SDK object
     """The `retryDelay` of the google.rpc.RetryInfo in a 429 body (e.g. "34s"), if any."""
     try:
         entries = details["error"]["details"]

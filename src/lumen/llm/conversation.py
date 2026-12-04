@@ -13,13 +13,13 @@ class ToolSpec:
 
     name: str
     description: str
-    parameters: dict[str, Any]
+    parameters: dict[str, Any]  # Any: LLM JSON
 
 
 @dataclass(frozen=True)
 class ToolCall:
     name: str
-    args: dict[str, Any]
+    args: dict[str, Any]  # Any: LLM JSON
     id: str | None = None
     # Opaque provider token that must be echoed back with the call (Gemini thought signature).
     signature: str | None = None
