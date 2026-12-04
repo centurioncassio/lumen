@@ -7,12 +7,18 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from lumen.chat.assistant import COULD_NOT_ANSWER, ChatAssistant, ReplyStatus
+from lumen.chat.assistant import (
+    AI_RATE_LIMITED,
+    AI_UNAVAILABLE,
+    COULD_NOT_ANSWER,
+    ChatAssistant,
+    ReplyStatus,
+)
 from lumen.chat.tools import SQL_TOOL
 from lumen.kpis.overview import summary
 from lumen.llm.conversation import AssistantTurn, ToolCall
 from lumen.llm.fake import FakeLLMProvider
-from lumen.llm.provider import LLMError
+from lumen.llm.provider import LLMError, RateLimitError
 from lumen.settings import open_readonly
 
 
@@ -143,11 +149,22 @@ def test_sql_fallback_is_reported_for_audit(connection: duckdb.DuckDBPyConnectio
 def test_llm_failure_is_reported(connection: duckdb.DuckDBPyConnection) -> None:
     class Down(FakeLLMProvider):
         def converse(self, *args: object, **kwargs: object) -> AssistantTurn:
-            raise LLMError("503")
+            raise LLMError("503 internal detail")
 
     reply = ChatAssistant(Down(), connection).respond([], "oi")
 
-    assert reply.status is ReplyStatus.FAILED and "indisponível" in reply.text
+    assert reply.status is ReplyStatus.FAILED and reply.text == AI_UNAVAILABLE
+    assert "internal detail" not in reply.text
+
+
+def test_rate_limit_is_reported_as_such(connection: duckdb.DuckDBPyConnection) -> None:
+    class Exhausted(FakeLLMProvider):
+        def converse(self, *args: object, **kwargs: object) -> AssistantTurn:
+            raise RateLimitError("429 RESOURCE_EXHAUSTED {raw body}")
+
+    reply = ChatAssistant(Exhausted(), connection).respond([], "oi")
+
+    assert reply.status is ReplyStatus.FAILED and reply.text == AI_RATE_LIMITED
 
 
 @pytest.mark.parametrize(

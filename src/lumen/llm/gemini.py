@@ -5,6 +5,7 @@ import json
 from collections.abc import Callable, Sequence
 from typing import Any
 
+import httpx2
 from google import genai
 from google.genai import errors, types
 
@@ -13,6 +14,8 @@ from lumen.llm.provider import LLMError, RateLimitError
 from lumen.llm.retry import with_backoff
 
 _HTTP_TOO_MANY_REQUESTS = 429
+# Per-request limit; the SDK default is no timeout at all. Replies take a few seconds.
+REQUEST_TIMEOUT_MS = 30_000
 
 
 def _to_contents(messages: Sequence[Message]) -> list[types.Content]:
@@ -74,7 +77,13 @@ def _to_turn(response: types.GenerateContentResponse) -> AssistantTurn:
 class GeminiProvider:
     def __init__(self, api_key: str, model: str, client: genai.Client | None = None) -> None:
         self._model = model
-        self._client = client if client is not None else genai.Client(api_key=api_key)
+        self._client = (
+            client
+            if client is not None
+            else genai.Client(
+                api_key=api_key, http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS)
+            )
+        )
 
     @property
     def name(self) -> str:
@@ -136,6 +145,8 @@ class GeminiProvider:
             if error.code == _HTTP_TOO_MANY_REQUESTS:
                 raise RateLimitError(str(error), _retry_delay_s(error.details)) from error
             raise LLMError(str(error)) from error
+        except httpx2.TransportError as error:  # SDK transport: no network, timeout, TLS
+            raise LLMError(f"Gemini unreachable: {error!r}") from error
 
 
 def _retry_delay_s(details: Any) -> float | None:
