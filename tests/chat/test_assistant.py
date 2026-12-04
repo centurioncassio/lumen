@@ -150,17 +150,25 @@ def test_llm_failure_is_reported(connection: duckdb.DuckDBPyConnection) -> None:
     assert reply.status is ReplyStatus.FAILED and "indisponível" in reply.text
 
 
-def test_number_passed_as_undeclared_tool_argument_is_not_a_source(
-    connection: duckdb.DuckDBPyConnection,
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("resumo_do_negocio", {"inicio": "2017-01-01", "ajuste": 98765432}),
+        ("resumo_do_negocio", {"98765432": 1}),
+        ("resumo_do_negocio", {"inicio": "98765432"}),
+        ("top_categorias", {"limite": "98765432"}),
+        ("top_categorias", {"limite": 98765432}),
+        ("receita_por_estado", {"ordenar_por": "98765432"}),
+        (SQL_TOOL, {"sql": "SELECT 98765432 FROM raw.olist_orders_dataset"}),
+    ],
+)
+def test_number_from_a_failed_tool_call_is_not_a_source(
+    connection: duckdb.DuckDBPyConnection, name: str, args: dict[str, object]
 ) -> None:
     invented = "98.765.432"
     fake = FakeLLMProvider(
         turns=[
-            AssistantTurn(
-                tool_calls=(
-                    ToolCall("resumo_do_negocio", {"inicio": "2017-01-01", "ajuste": 98765432}),
-                )
-            ),
+            AssistantTurn(tool_calls=(ToolCall(name, args),)),
             AssistantTurn(text=f"A receita de 2017 foi R$ {invented}."),
             AssistantTurn(text=f"Corrigindo: a receita de 2017 foi R$ {invented}."),
         ]

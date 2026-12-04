@@ -103,16 +103,23 @@ class ChatAssistant:
             ReplyStatus.FAILED, COULD_NOT_ANSWER, runs, [*history, Message.user(question)]
         )
 
-    def _sources(self, messages: Sequence[Message], system: str) -> set[Decimal]:
-        """Tool results, the user's words, accepted tool arguments and the system prompt
-        (data range). Arguments a tool rejected are not a source: otherwise a number the
-        model invents could be grounded by passing it as an undeclared argument."""
-        results = [m.result for m in messages if m.role == "tool" and m.result is not None]
+    @staticmethod
+    def _sources(messages: Sequence[Message], system: str) -> set[Decimal]:
+        """Successful tool results, the user's words, the arguments of successful calls and
+        the system prompt (data range). A failed call is not a source: neither its error
+        text (which may echo the rejected value) nor its arguments, otherwise a number the
+        model invents could be grounded by passing it as a bad argument."""
+        tool_messages = [m for m in messages if m.role == "tool" and m.result is not None]
+        failed = [m.call for m in tool_messages if _is_error(m.result)]
+        results = [m.result for m in tool_messages if not _is_error(m.result)]
         texts = [system, *(m.text for m in messages if m.role == "user")]
-        texts += [
-            json.dumps(c.args)
-            for m in messages
-            for c in m.tool_calls
-            if self._tools.argument_error(c) is None
-        ]
-        return source_numbers(results, texts)
+        texts += [json.dumps(c.args) for m in messages for c in m.tool_calls if c not in failed]
+        return source_numbers([r for r in results if r is not None], texts)
+
+
+def _is_error(result: str | None) -> bool:
+    """Tool results are JSON; failures are {"erro": ...} (see ChatTools.run)."""
+    if result is None:
+        return False
+    payload = json.loads(result)
+    return isinstance(payload, dict) and "erro" in payload

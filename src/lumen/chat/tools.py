@@ -24,7 +24,8 @@ SQL_TOOL: Final = "consultar_sql"
 SQL_MAX_ROWS: Final = 200
 SQL_ROWS_TO_MODEL: Final = 50
 SQL_TIMEOUT_S: Final = 10.0
-MAX_LIMIT: Final = 50
+# Covers every category (74) and state (27) while bounding what the model can ask for.
+MAX_LIMIT: Final = 100
 
 _PERIOD_PROPS: Final[dict[str, Any]] = {
     "inicio": {"type": "string", "description": "Data inicial inclusiva AAAA-MM-DD (opcional)"},

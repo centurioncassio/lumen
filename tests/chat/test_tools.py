@@ -166,7 +166,7 @@ def test_unknown_state_order_is_an_error_result(tools: ChatTools) -> None:
     [
         ("resumo_do_negocio", {"inicio": "2017-01-01", "ajuste": 98765432}),
         ("top_categorias", {"limite": 0}),
-        ("top_categorias", {"limite": 51}),
+        ("top_categorias", {"limite": 101}),
         ("top_categorias", {"limite": 2.5}),
         ("top_categorias", {"limite": True}),
         ("receita_por_estado", {"ordenar_por": "lucro"}),
