@@ -1,5 +1,6 @@
 """Response cache (ADR-0006): the same request to the same provider is answered once."""
 
+import logging
 from collections.abc import Sequence
 
 from lumen.llm.conversation import (
@@ -12,6 +13,8 @@ from lumen.llm.conversation import (
 )
 from lumen.llm.provider import LLMProvider
 from lumen.llm.store import ResponseStore, request_key
+
+_log = logging.getLogger(__name__)
 
 
 class CachingProvider:
@@ -29,7 +32,7 @@ class CachingProvider:
         if cached is not None:
             return cached
         completion = self._inner.complete(system, user)
-        self._cache.put(key, completion)
+        self._put(key, completion)
         return completion
 
     def converse(
@@ -41,5 +44,13 @@ class CachingProvider:
         if cached is not None:
             return load_turn(cached)
         turn = self._inner.converse(system, messages, tools)
-        self._cache.put(key, dump_turn(turn))
+        self._put(key, dump_turn(turn))
         return turn
+
+    def _put(self, key: str, value: str) -> None:
+        try:
+            self._cache.put(key, value)
+        except OSError:
+            _log.warning(
+                "Could not write the LLM cache; serving the completion uncached", exc_info=True
+            )

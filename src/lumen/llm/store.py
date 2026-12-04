@@ -32,8 +32,11 @@ class ResponseStore:
         self._data: dict[str, str] = {}
         if path.exists():
             try:
-                self._data = json.loads(path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
+                loaded = json.loads(path.read_text(encoding="utf-8"))
+                if not isinstance(loaded, dict):
+                    raise ValueError(f"Expected a JSON object in {path}")
+                self._data = loaded
+            except ValueError:
                 if not discard_corrupt:
                     raise
                 _log.warning("Discarding corrupt LLM cache file: %s", path)

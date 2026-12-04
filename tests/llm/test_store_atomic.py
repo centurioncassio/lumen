@@ -99,3 +99,63 @@ def test_concurrent_puts_leave_valid_json_with_all_keys(tmp_path: Path) -> None:
     data = json.loads(path.read_text(encoding="utf-8"))
     assert len(data) == 160
     assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_cache_write_failure_returns_completion_and_logs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    from lumen.llm.cache import CachingProvider
+    from lumen.llm.fake import FakeLLMProvider
+
+    def denied(*args: Any, **kwargs: Any) -> None:
+        raise PermissionError(13, "in use")
+
+    monkeypatch.setattr(os, "replace", denied)
+    provider = CachingProvider(
+        FakeLLMProvider(responses=["SELECT 1"]), ResponseStore(tmp_path / "c.json")
+    )
+
+    with caplog.at_level(logging.WARNING):
+        assert provider.complete("sys", "q") == "SELECT 1"
+
+    assert "LLM cache" in caplog.text
+
+
+@pytest.mark.parametrize("content", [b'{"a": "\xc3', b"[]", b"null"])
+def test_corrupt_cache_variants_discarded_but_raise_for_recordings(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, content: bytes
+) -> None:
+    path = tmp_path / "s.json"
+    path.write_bytes(content)
+
+    with pytest.raises(ValueError):
+        ResponseStore(path)
+    with caplog.at_level(logging.WARNING):
+        store = ResponseStore(path, discard_corrupt=True)
+
+    assert store.get("a") is None
+    assert str(path) in caplog.text
+
+
+def test_replace_sees_complete_temp_and_valid_old_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "s.json"
+    store = ResponseStore(path)
+    store.put("a", "1")
+    real_replace = os.replace
+    seen: list[tuple[Any, Any]] = []
+
+    def spy(src: Any, dst: Any) -> None:
+        seen.append(
+            (
+                json.loads(Path(dst).read_text(encoding="utf-8")),
+                json.loads(Path(src).read_text(encoding="utf-8")),
+            )
+        )
+        real_replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", spy)
+    store.put("b", "2")
+
+    assert seen == [({"a": "1"}, {"a": "1", "b": "2"})]
