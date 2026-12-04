@@ -476,8 +476,8 @@ def _wait_message(seconds: float) -> str:
     )
 
 
-ASSISTANT_AVATAR = ":material/auto_awesome:"
 APP_ICON = Path(__file__).parent / "assets" / "lumen-icon.png"
+ASSISTANT_AVATAR = str(APP_ICON)
 SUGGESTIONS = (
     (":material/trending_up:", "Receita mês a mês", EXAMPLE_QUESTIONS[0]),
     (":material/category:", "Categorias campeãs", EXAMPLE_QUESTIONS[1]),

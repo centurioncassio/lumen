@@ -711,9 +711,9 @@ h1, h2, h3 {{
   padding: 0.55rem 1.1rem;
 }}
 [data-testid="stChatMessageAvatarCustom"] {{
-  background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
-  color: #fff !important;
-  border-radius: 50% !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.45));
 }}
 .st-key-lm-follow-ups {{ gap: 0.5rem; flex-wrap: wrap; margin-top: 0.4rem; }}
 .st-key-lm-follow-ups button {{

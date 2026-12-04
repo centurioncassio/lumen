@@ -195,3 +195,9 @@ def test_app_icon_asset_ships_with_the_package() -> None:
 
     assert APP_ICON.is_file()
     assert APP_ICON.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_assistant_avatar_is_the_app_icon() -> None:
+    from lumen.dashboard.app import APP_ICON, ASSISTANT_AVATAR
+
+    assert str(APP_ICON) == ASSISTANT_AVATAR
