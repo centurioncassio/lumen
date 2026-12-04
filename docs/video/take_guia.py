@@ -3,7 +3,8 @@
 Start the app first (hybrid mode, so the example questions replay recordings):
     LUMEN_LLM_PROVIDER=hybrid uv run streamlit run streamlit_app.py
 Then: uv run --with playwright python docs/video/take_guia.py [app_url] [output_dir]
-Writes a .webm screen recording (1280x720) to output_dir (default: dist/video), ending
+Writes a .webm screen recording (1920x1080) to output_dir
+(default: dist/video), ending
 on a results card. Each segment holds until its "end" mark in narracao.json.
 Needs Google Chrome installed; Playwright drives it.
 """
@@ -17,7 +18,8 @@ from playwright.sync_api import Locator, Page, sync_playwright
 
 APP_URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8501"
 OUT_DIR = Path(sys.argv[2] if len(sys.argv) > 2 else "dist/video")
-SIZE = {"width": 1280, "height": 720}
+SCALE = 1.5  # pointer targets below were laid out for 1280x720
+SIZE = {"width": 1920, "height": 1080}
 SEGMENTS = json.loads((Path(__file__).parent / "narracao.json").read_text(encoding="utf-8"))
 END = {s["id"]: float(s["end"]) for s in SEGMENTS["segments"]}
 
@@ -42,9 +44,16 @@ END_CARD = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;
 background:radial-gradient(900px 500px at 10% -10%,rgba(56,189,248,.18),transparent 60%),#070b14;
 color:#e6edf7;font-family:'Segoe UI',system-ui,sans-serif}
-.card{text-align:center}.brand{font-size:44px;font-weight:800;letter-spacing:.12em}
-.dot{display:inline-block;width:16px;height:16px;border-radius:50%;background:#38bdf8;
-margin-right:14px;vertical-align:middle;box-shadow:0 0 18px #38bdf8}
+.card{text-align:center;transform:scale(1.5)}
+.brand{font-size:44px;font-weight:800;letter-spacing:.12em}
+.mark{display:inline-block;position:relative;width:46px;height:46px;margin-right:16px;
+vertical-align:middle;filter:drop-shadow(0 0 10px rgba(56,189,248,.6))}
+.mark i{position:absolute;inset:0;clip-path:polygon(50% 0%,89.09% 18.83%,98.75% 61.13%,
+71.69% 95.05%,28.31% 95.05%,1.25% 61.13%,10.91% 18.83%);
+background:linear-gradient(135deg,#38bdf8,#818cf8)}
+.mark i+i{inset:10%;background:#070b14}
+.mark i+i+i{inset:34%;clip-path:none;border-radius:50%;
+background:linear-gradient(135deg,#38bdf8,#818cf8)}
 .sub{color:#8b9bb4;font-size:20px;margin:6px 0 40px}
 .stats{display:flex;gap:28px;justify-content:center;margin-bottom:40px}
 .stat{background:#0f1726;border:1px solid #1f2b40;border-radius:16px;padding:20px 30px;
@@ -52,7 +61,7 @@ min-width:190px}
 .n{font-size:40px;font-weight:800;color:#38bdf8}.l{color:#8b9bb4;font-size:16px;margin-top:4px}
 .cta{font-size:22px;color:#e6edf7}
 </style></head><body><div class="card">
-<div class="brand"><span class="dot"></span>LUMEN</div>
+<div class="brand"><span class="mark"><i></i><i></i><i></i></span>LUMEN</div>
 <div class="sub">Pergunte aos dados em português. Números auditáveis.</div>
 <div class="stats">
 <div class="stat"><div class="n">82%</div><div class="l">acerto do chat atual</div></div>
@@ -77,8 +86,11 @@ def smooth_scroll_to(page: Page, target: Locator, block: str = "center") -> None
 
 
 def glide_click(page: Page, target: Locator) -> None:
+    # In view and not covered (e.g. by the sticky chat input): the center hits the target.
     in_view = (
-        "e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight }"
+        "e => { const r = e.getBoundingClientRect();"
+        " const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);"
+        " return r.top >= 0 && r.bottom <= innerHeight && hit !== null && e.contains(hit) }"
     )
     if not target.is_visible() or not target.evaluate(in_view):
         smooth_scroll_to(page, target)
@@ -115,18 +127,18 @@ def main() -> None:
         def until(segment: str) -> None:
             hold(page, END[segment] - (time.monotonic() - start))
 
-        glide(page, 640, 420)
+        glide(page, 640 * SCALE, 420 * SCALE)
         until("gancho")
 
         points = ((420, 170), (640, 170), (860, 170), (520, 400), (1000, 400))
         step = (END["dados"] - END["gancho"]) / len(points)
         for i, (x, y) in enumerate(points):
-            glide(page, x, y)
+            glide(page, x * SCALE, y * SCALE)
             hold(page, END["gancho"] + step * (i + 1) - (time.monotonic() - start))
 
         glide_click(page, page.get_by_text("Qualidade", exact=True))
         page.wait_for_selector("text=Os dados são confiáveis?", timeout=60_000)
-        glide(page, 760, 420)
+        glide(page, 760 * SCALE, 420 * SCALE)
         until("qualidade")
 
         glide_click(page, page.get_by_text("Chat", exact=True))
