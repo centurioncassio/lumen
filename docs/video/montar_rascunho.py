@@ -1,8 +1,9 @@
-"""Draft demo video: screen take + Windows synthetic narration + burned-in subtitles.
+"""Draft demo video: screen take + neural synthetic narration + burned-in subtitles.
 
 The synthetic voice is only a guide for timing; the final video uses a human narration.
-Run docs/video/take_guia.py first, then (Windows, ffmpeg with libass on PATH):
-    uv run python docs/video/montar_rascunho.py [take_dir]
+Run docs/video/take_guia.py first, then (ffmpeg with libass on PATH; the voice comes from
+Microsoft's online neural TTS through the edge-tts package, so it needs internet):
+    uv run --with edge-tts python docs/video/montar_rascunho.py [take_dir]
 Writes take_dir/rascunho.mp4 (default take_dir: dist/video).
 """
 
@@ -13,16 +14,9 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 TAKE_DIR = Path(sys.argv[1] if len(sys.argv) > 1 else "dist/video")
-VOICE = "Microsoft Maria Desktop"
-VOICE_RATE = 1
+VOICE = "pt-BR-AntonioNeural"
+VOICE_RATE = "+8%"
 LEAD_S = 0.3  # each line starts just after its segment cut
-
-TTS_PS1 = """param($text, $out)
-Add-Type -AssemblyName System.Speech
-$t = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$t.SelectVoice('{voice}'); $t.Rate = {rate}
-$t.SetOutputToWaveFile($out); $t.Speak($text); $t.Dispose()
-"""
 
 
 def run(*args: str) -> str:
@@ -45,20 +39,21 @@ def main() -> None:
     segments = json.loads((HERE / "narracao.json").read_text(encoding="utf-8"))["segments"]
     voice_dir = TAKE_DIR / "voz"
     voice_dir.mkdir(parents=True, exist_ok=True)
-    script = voice_dir / "tts.ps1"
-    script.write_text(TTS_PS1.format(voice=VOICE, rate=VOICE_RATE), encoding="utf-8-sig")
 
     starts, lines = [], []
     previous_end = 0.0
     for seg in segments:
-        wav = voice_dir / f"{seg['id']}.wav"
+        wav = voice_dir / f"{seg['id']}.mp3"
         run(
-            "powershell",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            str(script),
+            sys.executable,
+            "-m",
+            "edge_tts",
+            "--voice",
+            VOICE,
+            f"--rate={VOICE_RATE}",
+            "--text",
             seg["text"],
+            "--write-media",
             str(wav.resolve()),
         )
         start = previous_end + LEAD_S
