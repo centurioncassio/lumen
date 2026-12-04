@@ -9,7 +9,9 @@ on a results card. Each segment holds until its "end" mark in narracao.json.
 Needs Google Chrome installed; Playwright drives it.
 """
 
+import html
 import json
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -72,6 +74,70 @@ min-width:190px}
 </div></body></html>"""
 
 
+ENGINEERING_CSS = """
+body{margin:0;height:100vh;display:flex;flex-direction:column;justify-content:center;
+background:radial-gradient(900px 500px at 10% -10%,rgba(56,189,248,.18),transparent 60%),#070b14;
+color:#e6edf7;font-family:'Segoe UI',system-ui,sans-serif;padding:0 70px;box-sizing:border-box}
+h1{font-size:46px;margin:0 0 34px;font-weight:800}h1 span{color:#38bdf8}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,.9fr);gap:26px}
+.panel{background:#0f1726;border:1px solid #1f2b40;border-radius:18px;padding:24px 26px;
+opacity:0;transform:translateY(16px);animation:in .6s ease forwards}
+.panel:nth-child(2){animation-delay:2.6s}.panel:nth-child(3){animation-delay:5.2s}
+@keyframes in{to{opacity:1;transform:none}}
+h2{font-size:22px;margin:0 0 16px;color:#8b9bb4;font-weight:600}
+.row{font-size:19px;padding:7px 0;border-top:1px solid #1a2436;white-space:nowrap;
+overflow:hidden;text-overflow:ellipsis}.row:first-of-type{border-top:0}
+.ok{color:#34d399;font-weight:700;margin-right:10px}.num{color:#38bdf8;margin-right:10px}
+.term{font-family:Consolas,monospace;font-size:19px;line-height:1.7;color:#cbd5e1}
+"""
+
+
+def engineering_card() -> str:
+    """Behind-the-screen slide built from live repo data: PRs, ADRs and the quality gates."""
+
+    def sh(*args: str) -> str:
+        return subprocess.run(
+            args, check=True, capture_output=True, text=True, encoding="utf-8"
+        ).stdout
+
+    prs = json.loads(
+        sh(
+            "gh", "pr", "list", "--state", "merged", "--limit", "7",
+            "--json", "number,title,statusCheckRollup",
+        )
+    )  # fmt: skip
+    pr_rows = "".join(
+        f'<div class="row"><span class="ok">✓ CI</span><span class="num">#{p["number"]}</span>'
+        f"{html.escape(p['title'])}</div>"
+        for p in prs
+        if all(c.get("conclusion") == "SUCCESS" for c in p["statusCheckRollup"])
+    )
+    adr_dir = Path(__file__).parent.parent / "adr"
+    adrs = [a for a in sorted(adr_dir.glob("[0-9]*.md")) if a.name != "0000-template.md"]
+    titles = [a.read_text(encoding="utf-8").splitlines()[0].lstrip("# ") for a in adrs]
+    adr_rows = "".join(f'<div class="row">{html.escape(t)}</div>' for t in titles[-7:])
+    gates = [
+        ("ruff check", ["uv", "run", "ruff", "check", "-q"]),
+        ("mypy --strict", ["uv", "run", "mypy", "--strict", "src", "tests", "streamlit_app.py"]),
+        ("pytest", ["uv", "run", "pytest", "-q"]),
+    ]
+    term = []
+    for name, cmd in gates:
+        out = sh(*cmd).strip().splitlines()
+        term.append(f"<div><span class='num'>$</span>{name}</div>")
+        term.append(
+            f"<div class='ok'>{html.escape(out[-1] if out else 'All checks passed!')}</div>"
+        )
+    return (
+        f"<!DOCTYPE html><html><head><meta charset='utf-8'><style>{ENGINEERING_CSS}</style>"
+        "</head><body><h1>Por trás da tela: <span>engenharia de produção</span></h1>"
+        f"<div class='cols'><div class='panel'><h2>Pull requests: CI + revisão</h2>{pr_rows}"
+        f"</div><div class='panel'><h2>{len(titles)} decisões em ADR</h2>{adr_rows}</div>"
+        f"<div class='panel term'><h2>Gates de qualidade</h2>{''.join(term)}</div></div>"
+        "</body></html>"
+    )
+
+
 def hold(page: Page, seconds: float) -> None:
     page.wait_for_timeout(max(0.0, seconds) * 1000)
 
@@ -110,6 +176,7 @@ def ask(page: Page, question: str) -> None:
 
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    engineering = engineering_card()  # gates run before recording starts
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
         context = browser.new_context(
@@ -157,6 +224,9 @@ def main() -> None:
         page.wait_for_selector(".lm-hero-title", timeout=60_000)
         ask(page, "Qual estado tem o maior ticket médio?")
         until("ticket")
+
+        page.set_content(engineering)
+        until("engenharia")
 
         page.set_content(END_CARD)
         until("fechamento")
