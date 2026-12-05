@@ -25,7 +25,7 @@ window.PROJECT_MAP = {
     {
       "id": "M3",
       "title": "Vitrine",
-      "closed": 22,
+      "closed": 24,
       "total": 24
     }
   ],
