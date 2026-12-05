@@ -508,7 +508,7 @@ window.PROJECT_MAP = {
           "summary": "Resposta em texto; o cálculo aparece se pedir",
           "what": "Conversa no estilo assistente: texto primeiro e \"Ver como calculei\" recolhido. Quando a resposta usa a receita mensal, mostra um gráfico de linha.",
           "why": "O usuário principal é um gestor: texto primeiro, código só se ele quiser ver.",
-          "how": "Página do chat em dashboard/app.py; o gráfico vem de dashboard/charts.py. chat/chart.py é uma regra antiga de gráfico automático, sem uso no app (issue #129).",
+          "how": "Página do chat em dashboard/app.py; o gráfico de linha vem de dashboard/charts.py.",
           "adrs": [
             "0014"
           ],
@@ -521,8 +521,7 @@ window.PROJECT_MAP = {
             129
           ],
           "files": [
-            "src/lumen/dashboard/app.py",
-            "src/lumen/chat/chart.py"
+            "src/lumen/dashboard/app.py"
           ]
         }
       ]
