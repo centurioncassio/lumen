@@ -62,6 +62,7 @@ background:linear-gradient(135deg,#38bdf8,#818cf8)}
 min-width:190px}
 .n{font-size:40px;font-weight:800;color:#38bdf8}.l{color:#8b9bb4;font-size:16px;margin-top:4px}
 .cta{font-size:22px;color:#e6edf7}
+.credit{font-size:13px;color:#64748b;margin-top:22px}
 </style></head><body><div class="card">
 <div class="brand"><span class="mark"><i></i><i></i><i></i></span>LUMEN</div>
 <div class="sub">Pergunte aos dados em português. Números auditáveis.</div>
@@ -71,6 +72,7 @@ min-width:190px}
 <div class="stat"><div class="n">13</div><div class="l">checks de qualidade</div></div>
 </div>
 <div class="cta">ADRs · CI · revisão em todo PR — link nos comentários</div>
+<div class="credit">Narração gerada por IA (Gemini TTS)</div>
 </div></body></html>"""
 
 

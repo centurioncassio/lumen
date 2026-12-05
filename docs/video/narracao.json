@@ -8,43 +8,43 @@
     },
     {
       "id": "dados",
-      "end": 29,
+      "end": 28,
       "screen": "Cursor passa pelos cartões e gráficos",
       "text": "A base são cerca de cem mil pedidos reais, de 2016 a 2018, tratados com DuckDB e dbt. Cada indicador tem uma definição escrita: a receita, por exemplo, soma o valor dos produtos e o frete, e deixa de fora os pedidos cancelados."
     },
     {
       "id": "qualidade",
-      "end": 37,
+      "end": 34,
       "screen": "Página Qualidade",
       "text": "Antes de chegar ao painel, os dados passam por treze verificações automáticas."
     },
     {
       "id": "chat",
-      "end": 51,
+      "end": 44,
       "screen": "Chat: clica em Qual foi a receita de cada mês em 2017?",
       "text": "No assistente, a pergunta é feita em português. A IA não faz contas por conta própria: ela consulta os mesmos indicadores do painel."
     },
     {
       "id": "auditoria",
-      "end": 61,
+      "end": 53,
       "screen": "Abre Ver como calculei",
       "text": "Cada resposta mostra como foi calculada. E se a IA citar um número que não veio de uma consulta, a resposta é bloqueada."
     },
     {
       "id": "ticket",
-      "end": 70,
+      "end": 60,
       "screen": "Nova conversa: Qual estado tem o maior ticket médio?",
       "text": "Outro exemplo: o maior ticket médio é o da Paraíba, duzentos e sessenta e quatro reais por pedido."
     },
     {
       "id": "engenharia",
-      "end": 82,
+      "end": 74,
       "screen": "Por trás da tela: PRs com CI, ADRs e gates de qualidade (dados reais do repositório)",
       "text": "Por trás da interface, o projeto segue a rotina de um time de produto: decisões registradas, cada mudança revisada, integração contínua, tipagem estrita e testes automatizados."
     },
     {
       "id": "fechamento",
-      "end": 96,
+      "end": 87,
       "screen": "Cartão final com resultados",
       "text": "A qualidade da IA também é medida: oitenta e dois por cento de acerto num conjunto de testes fixo, contra cinquenta e cinco da primeira versão. O código está no link dos comentários."
     }
