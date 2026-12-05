@@ -148,7 +148,7 @@
       .then((gh) => {
         const live = M.milestones.map((m) => {
           const g = gh.find((x) => x.title === `${m.id} ${m.title}` || x.title.startsWith(`${m.id} `));
-          return g ? { ...m, closed: g.closed_issues, total: g.closed_issues + g.open_issues } : m;
+          return g ? { ...m, closed: Number(g.closed_issues), total: Number(g.closed_issues) + Number(g.open_issues) } : m;
         });
         renderMilestones(live, true);
       })
