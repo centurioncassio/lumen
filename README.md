@@ -7,6 +7,8 @@
 
 **Demo pública:** [lumen-vertex.streamlit.app](https://lumen-vertex.streamlit.app), sem login. As 4 perguntas de exemplo respondem pelas gravações; perguntas livres usam o Gemini, com limite por sessão e teto diário ([ADR-0013](docs/adr/0013-llm-na-demo-publica.md)). Sem visitas, o app dorme; o primeiro acesso pode levar alguns segundos para acordar.
 
+**Vídeo de demonstração:** [post no LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7534836126759424001/), com o roteiro em [docs/video/](docs/video/roteiro.md).
+
 ## Em 30 segundos
 - **Problema:** na Vertex Store (e-commerce fictício, com dados reais da Olist), qualquer pergunta de negócio depende de um analista. Os dados ficam espalhados em 9 tabelas brutas, sem garantia de qualidade.
 - **Solução, ponta a ponta:**
