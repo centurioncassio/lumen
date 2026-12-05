@@ -15,6 +15,8 @@ ADR_DIR = Path("docs/adr")
 STATUSES = {"done", "doing", "todo", "error", "planned"}
 NOT_BUILT = {"todo", "planned"}  # files may not exist yet: the map is drawn before the code
 COMPONENT_FIELDS = ("id", "title", "tech", "status", "summary", "what", "why", "how")
+LIST_FIELDS = ("adrs", "issues", "files")
+ADR_FIELDS = ("file", "title", "decision", "why")
 
 
 def load_map(path: Path) -> dict[str, Any]:  # Any: JSON document
@@ -47,9 +49,12 @@ def check(data: dict[str, Any], root: Path) -> list[str]:  # Any: JSON document
         errors += [f"{name}: missing {f}" for f in COMPONENT_FIELDS if not c.get(f)]
         if c.get("status") not in STATUSES:
             errors.append(f"{name}: invalid status {c.get('status')}")
-        errors += [f"{name}: unknown ADR {a}" for a in c.get("adrs", []) if a not in adrs]
+        for f in LIST_FIELDS:
+            if not isinstance(c.get(f), list):
+                errors.append(f"{name}: {f} must be a list")
+        errors += [f"{name}: unknown ADR {a}" for a in c.get("adrs") or [] if a not in adrs]
         if c.get("status") not in NOT_BUILT:
-            files = c.get("files", [])
+            files = c.get("files") or []
             errors += [f"{name}: missing path {p}" for p in files if not (root / p).exists()]
 
     known = set(ids)
@@ -58,7 +63,8 @@ def check(data: dict[str, Any], root: Path) -> list[str]:  # Any: JSON document
     errors += [f"{where}: unknown component {ref}" for ref, where in refs if ref not in known]
 
     for number, adr in adrs.items():
-        if not (root / ADR_DIR / adr["file"]).exists():
+        errors += [f"ADR {number}: missing {f}" for f in ADR_FIELDS if not adr.get(f)]
+        if adr.get("file") and not (root / ADR_DIR / adr["file"]).exists():
             errors.append(f"ADR {number}: missing file {adr['file']}")
     if (root / ADR_DIR).is_dir():
         for file in sorted((root / ADR_DIR).glob("[0-9][0-9][0-9][0-9]-*.md")):
@@ -67,10 +73,12 @@ def check(data: dict[str, Any], root: Path) -> list[str]:  # Any: JSON document
                 errors.append(f"ADR {number} is not in the map (adrs)")
 
     for doc in data.get("docs", []):
+        if doc.get("kind") != "adrs" and not isinstance(doc.get("sections"), list):
+            errors.append(f"doc {doc.get('id')}: sections must be a list")
         if not (root / doc["source"]).exists():
             errors.append(f"doc {doc['id']}: missing source {doc['source']}")
 
-    paths = [p for c in components for p in c.get("files", [])]
+    paths = [p for c in components for p in c.get("files") or []]
     rules = data.get("coverage", {})
     for pattern in rules.get("include", []):
         for file in sorted(root.glob(pattern)):

@@ -408,7 +408,7 @@ window.PROJECT_MAP = {
           "summary": "Impede que um SQL escrito pela IA faça estrago",
           "what": "Várias travas independentes: banco só para leitura, só consultas de leitura, só nas tabelas de negócio, limite de linhas e de tempo.",
           "why": "Texto gerado por IA não é confiável. Se uma trava falhar, as outras seguram.",
-          "how": "guard.py (validação com sqlglot), executor.py (limites), service.py (uma autocorreção) e a conexão endurecida em settings.py.",
+          "how": "guard.py (validação com sqlglot) e executor.py (limites), usados pela ferramenta de SQL; conexão endurecida em settings.py. service.py e prompt.py são o caminho SQL antigo (com uma autocorreção), usado hoje pelo eval.",
           "adrs": [
             "0007"
           ],
@@ -452,7 +452,7 @@ window.PROJECT_MAP = {
           "tech": "híbrido + cota",
           "status": "done",
           "summary": "Usa a resposta gravada antes de gastar a cota da IA",
-          "what": "Pergunta já gravada é respondida sem IA. Pergunta nova vai à IA, até um limite por visitante e por dia.",
+          "what": "Pergunta já gravada é respondida sem IA. Pergunta nova vai à IA, até um limite por sessão e um limite diário da demo inteira.",
           "why": "As perguntas do roteiro nunca falham, e a cota gratuita fica protegida.",
           "how": "chat/demo.py (HybridChat) envolve o assistente; quota.py guarda o limite diário.",
           "adrs": [
@@ -505,10 +505,10 @@ window.PROJECT_MAP = {
           "title": "Chat",
           "tech": "Streamlit",
           "status": "done",
-          "summary": "Resposta em texto; o cálculo e o gráfico aparecem se pedir",
-          "what": "Conversa no estilo assistente: texto primeiro, \"Ver como calculei\" recolhido e gráfico automático.",
+          "summary": "Resposta em texto; o cálculo aparece se pedir",
+          "what": "Conversa no estilo assistente: texto primeiro e \"Ver como calculei\" recolhido. Quando a resposta usa a receita mensal, mostra um gráfico de linha.",
           "why": "O usuário principal é um gestor: texto primeiro, código só se ele quiser ver.",
-          "how": "Página do chat em dashboard/app.py; chat/chart.py escolhe linha ou barras.",
+          "how": "Página do chat em dashboard/app.py; o gráfico vem de dashboard/charts.py. chat/chart.py é uma regra antiga de gráfico automático, sem uso no app (issue #129).",
           "adrs": [
             "0014"
           ],
@@ -517,7 +517,8 @@ window.PROJECT_MAP = {
             84,
             92,
             94,
-            103
+            103,
+            129
           ],
           "files": [
             "src/lumen/dashboard/app.py",
@@ -608,7 +609,7 @@ window.PROJECT_MAP = {
         "tech": "ADRs · Issues · PRs",
         "status": "done",
         "summary": "Toda decisão registrada; toda mudança revisada",
-        "what": "Visão do produto, 14 decisões registradas (ADRs), regras para os agentes e entregas em marcos M0–M3.",
+        "what": "Visão do produto, decisões registradas (ADRs), regras para os agentes e entregas em marcos M0–M3.",
         "why": "Cada decisão tem motivo escrito, e o humano decide só o que importa.",
         "how": "Um PR por issue, com evidência medida. O agente faz o merge com testes verdes e aprovação de outro agente revisor.",
         "adrs": [
@@ -971,7 +972,7 @@ window.PROJECT_MAP = {
         },
         {
           "at": "chat_ui",
-          "text": "O chat também, com as respostas gravadas e a cota de perguntas livres."
+          "text": "O chat também, com as respostas gravadas e o limite de perguntas livres."
         }
       ]
     }

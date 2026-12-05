@@ -315,7 +315,7 @@
     state = { mode: "home" };
     mark(() => ({}));
     $("detail").innerHTML = `<h2>Como ler este mapa</h2>
-      <p>O projeto tem <b>3 fases</b>, de cima para baixo: preparar os dados, responder ao usuário e publicar. A base, no fim, vale para todas.</p>
+      <p>O projeto tem <b>${M.phases.length} fases</b>, de cima para baixo: ${M.phases.map((p) => esc(p.title.toLowerCase())).join(", ")}. A ${esc(M.foundation.title.toLowerCase())}, no fim, vale para todas.</p>
       <p style="margin-top:8px">Clique numa <b>etapa</b> (coluna da esquerda) para entender o papel dela, ou num <b>cartão</b> para ver o que faz, por que e com o que se liga.</p>
       <h5>Entender o projeto</h5>
       <div class="flows">${M.docs.map((d) => `<button class="flowbtn" data-doc="${d.id}"><b>${esc(d.title)}</b></button>`).join("")}</div>
