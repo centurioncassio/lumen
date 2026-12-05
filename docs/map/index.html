@@ -38,7 +38,8 @@
   .lhead { cursor: pointer; padding: 4px 8px; border-radius: 6px; align-self: start; }
   .lhead:hover, .lhead.sel { background: var(--panel); }
   .lhead h3 { margin: 0; font-size: 13px; }
-  .lhead .tech { color: var(--muted); font-size: 11px; }
+  .lhead .tech { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
+  .lhead .tech span { font-size: 11px; font-weight: 600; color: var(--accent); background: rgba(88,166,255,.12); border: 1px solid rgba(88,166,255,.45); border-radius: 999px; padding: 1px 8px; }
   .lhead .learnflag { font-size: 11px; color: var(--planned); }
   .cards { display: flex; flex-wrap: wrap; gap: 10px; }
   .card { position: relative; width: 196px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--st); border-radius: 7px; padding: 7px 10px; cursor: pointer; transition: opacity .15s, border-color .15s; z-index: 1; }
@@ -169,7 +170,7 @@
       ${ls.map((l) => `<div class="layer">
         <div class="lhead" data-layer="${l.id}">
           <h3>${ph.id === "fundacao" ? "" : ++layerNo + ". "}${esc(l.title)}</h3>
-          <div class="tech">${esc(l.tech || "")}</div>
+          <div class="tech">${(l.tech || "").split("·").map((t) => t.trim()).filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</div>
           ${l.learn ? `<div class="learnflag">◆ conceito explicado</div>` : ""}
         </div>
         <div class="cards">${l.components.map((c) => `
