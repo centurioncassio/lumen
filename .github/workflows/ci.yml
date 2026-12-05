@@ -35,3 +35,5 @@ jobs:
 
       - name: Testes (pytest)
         run: uv run pytest
+      - name: Mapa do projeto
+        run: uv run python docs/map/check_map.py

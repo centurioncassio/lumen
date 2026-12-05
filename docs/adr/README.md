@@ -18,3 +18,4 @@ Formato: [0000-template.md](0000-template.md). Cada ADR nasce de uma issue `type
 | [0012](0012-merge-autonomo-com-revisor.md) | Merge pelo agente com CI verde, revisor independente e gatilhos de exceção | Aceito |
 | [0013](0013-llm-na-demo-publica.md) | Demo pública: LLM híbrido (offline + chave com limite por sessão) | Aceito |
 | [0014](0014-chat-conversacional.md) | Chat conversacional: ferramentas de KPI, SQL livre como reserva, cálculo auditável e recolhido | Aceito |
+| [0015](0015-mapa-do-projeto.md) | Mapa visual do projeto, atualizado em todo PR e checado no CI | Aceito |
