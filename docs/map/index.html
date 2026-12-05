@@ -129,12 +129,31 @@
   $("tagline").textContent = M.tagline;
   const counts = {};
   comps.forEach((c) => { counts[c.status] = (counts[c.status] || 0) + 1; });
-  $("progress").innerHTML =
-    M.milestones.map((m) => `<div class="ms" title="${esc(m.title)}"><b>${esc(m.id)}</b> ${esc(m.title)} · ${m.closed}/${m.total}
-      <div class="bar"><i style="width:${m.total ? 100 * m.closed / m.total : 0}%"></i></div></div>`).join("") +
+  $("progress").innerHTML = `<span class="progress" id="milestones"></span>` +
     Object.keys(STATUS).filter((k) => counts[k]).map((k) =>
       `<button class="chip" data-st="${k}" title="Mostrar/ocultar"><span class="dot" style="background:var(--${k})"></span>${STATUS[k]} · ${counts[k]}</button>`).join("") +
     `<span class="ms">atualizado em ${esc(M.updated)}</span>`;
+
+  // Milestones: live from GitHub when the API answers (public repo), else the values in map.js.
+  function renderMilestones(list, live) {
+    $("milestones").innerHTML = list.map((m) => `<div class="ms" title="${esc(m.title)}"><b>${esc(m.id)}</b> ${esc(m.title)} · ${m.closed}/${m.total}
+      <div class="bar"><i style="width:${m.total ? 100 * m.closed / m.total : 0}%"></i></div></div>`).join("") +
+      `<span class="ms" title="${live ? "Lido agora da API do GitHub" : "Valores salvos em map.js (sem acesso à API)"}">${live ? "marcos ao vivo" : "marcos de " + esc(M.updated)}</span>`;
+  }
+  renderMilestones(M.milestones, false);
+  const repoPath = (M.repo.match(/github\.com\/([^/]+\/[^/#?]+)/) || [])[1];
+  if (repoPath) {
+    fetch(`https://api.github.com/repos/${repoPath}/milestones?state=all&per_page=100`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((gh) => {
+        const live = M.milestones.map((m) => {
+          const g = gh.find((x) => x.title === `${m.id} ${m.title}` || x.title.startsWith(`${m.id} `));
+          return g ? { ...m, closed: Number(g.closed_issues), total: Number(g.closed_issues) + Number(g.open_issues) } : m;
+        });
+        renderMilestones(live, true);
+      })
+      .catch(() => {});
+  }
 
   $("docnav").innerHTML = `<span>Entender o projeto:</span>` +
     M.docs.map((d) => `<button class="chip" data-doc="${d.id}">${esc(d.title)}</button>`).join("");
