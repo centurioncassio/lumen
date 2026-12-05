@@ -90,6 +90,7 @@ O que ficou fora do escopo de portfólio ([visão](docs/vision.md)) e seria o pr
 - **Mais ferramentas de KPI:** cobrir as perguntas que hoje caem na SQL de reserva, a maior fonte de erro medida.
 
 ## Documentação
+- [Mapa do projeto](docs/map/index.html): camadas, fluxos, status e docs resumidas (abra o `index.html` localmente)
 - [Visão do produto](docs/vision.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/README.md)
 - [Regras de engenharia para agentes](AGENTS.md)

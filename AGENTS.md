@@ -8,6 +8,7 @@ Vale para todo agente de IA que trabalhar neste repositório. Ler inteiro antes 
 | Problema, escopo, marcos | [docs/vision.md](docs/vision.md) |
 | Decisões de arquitetura | [docs/adr/](docs/adr/README.md) |
 | O que fazer agora | GitHub Issues + Projects (milestone ativo) |
+| Mapa do projeto (visão macro para o humano) | [docs/map/](docs/map/index.html): abrir `index.html` no navegador ([ADR-0015](docs/adr/0015-mapa-do-projeto.md)) |
 
 Se algo não estiver decidido num ADR aceito, **não decida**: abra uma *decision request* (§4).
 
@@ -49,13 +50,14 @@ Decidido: vira um ADR em `docs/adr/` e a issue é fechada com o link.
 - [ ] Testes cobrindo o comportamento novo.
 - [ ] Gates de CI verdes.
 - [ ] Docs atualizadas, quando o comportamento ou o uso mudou.
+- [ ] Mapa atualizado (`docs/map/map.js`) quando um componente nasce, muda ou troca de status; texto curto e em linguagem simples.
 - [ ] Sem TODO solto: pendência vira issue.
 
 ## 7. Padrões de código
 Conforme o [ADR-0003](docs/adr/0003-stack-base.md):
 - **Python 3.13+ via `uv`.** Dependência só com `uv add`; o `uv.lock` é versionado. Todo comando via `uv run`.
 - **Layout:** código em `src/lumen/`, testes em `tests/`, espelhando a estrutura do código.
-- **Gates (local e CI):** `uv run ruff check`, `uv run ruff format --check`, `uv run mypy --strict src tests streamlit_app.py`, `uv run pytest`. PR só com todos verdes.
+- **Gates (local e CI):** `uv run ruff check`, `uv run ruff format --check`, `uv run mypy --strict src tests streamlit_app.py`, `uv run pytest`, `uv run python docs/map/check_map.py`. PR só com todos verdes.
 - **Tipos:** toda função tem type hints completos; `Any` só com justificativa no código.
 - **Idioma:** nomes, docstrings e comentários em inglês; docs, issues, PRs e commits em pt-BR.
 - **Proibido** desativar regra de lint ou de tipo (`# noqa`, `# type: ignore`) sem justificativa na mesma linha.

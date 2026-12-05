@@ -11,4 +11,5 @@ Closes #
 - [ ] Testes cobrindo o comportamento novo
 - [ ] CI verde
 - [ ] Docs atualizadas (se aplicável)
+- [ ] Mapa atualizado (`docs/map/map.js`), se um componente nasceu, mudou ou trocou de status
 - [ ] Pendências viraram issues
