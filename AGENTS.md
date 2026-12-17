@@ -61,3 +61,16 @@ Conforme o [ADR-0003](docs/adr/0003-stack-base.md):
 - **Tipos:** toda função tem type hints completos; `Any` só com justificativa no código.
 - **Idioma:** nomes, docstrings e comentários em inglês; docs, issues, PRs e commits em pt-BR.
 - **Proibido** desativar regra de lint ou de tipo (`# noqa`, `# type: ignore`) sem justificativa na mesma linha.
+
+## 8. Escrita de instruções para agentes (inspirado no ASD-STE100)
+
+Vale para AGENTS.md, issues, tasks, descrições de PR e critérios de saída. Não vale para ADRs e visão, que precisam de argumentação.
+
+1. Uma instrução por frase.
+2. Imperativo e voz ativa ("Crie o branch", não "O branch deve ser criado").
+3. Frase curta: ≤20 palavras em passo, ≤25 em descrição.
+4. Um termo por conceito, sem sinônimo no mesmo documento.
+5. Números e caminhos exatos; sem "alguns", "perto de", "uns" (`src/x.cs:42`, `≤ 3 ms`).
+6. Condição antes da ação ("Se o teste falhar, pare.").
+7. Passos em lista numerada, na ordem de execução.
+8. Critério de saída é checagem sim/não; sem "bom", "adequado", "limpo".
