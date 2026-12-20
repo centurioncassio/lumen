@@ -39,6 +39,10 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "RUF"]
 python_version = "3.13"
 strict = true
 
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
